@@ -11,9 +11,9 @@ allowBuilds:
   msgpackr-extract: true
   "@parcel/watcher": true
 
-# En minutes : pnpm refuse un paquet publie il y a moins d'un jour. Dependabot regenere le
-# lockfile par la CLI pnpm, qui applique ce delai elle-meme : rien a aligner ailleurs.
-minimumReleaseAge: 1440
+# En minutes : pnpm refuse un paquet publie il y a moins de 7 jours, meme duree que le cooldown de
+# Dependabot. Dependabot regenere le lockfile par la CLI pnpm, qui applique ce delai elle-meme.
+minimumReleaseAge: 10080
 
 # pnpm lance les scripts via cmd sous Windows, ou $VAR ne s expande pas.
 scriptShell: bash
