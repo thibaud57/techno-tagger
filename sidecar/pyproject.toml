@@ -22,6 +22,9 @@ build-backend = "uv_build"
 [tool.uv]
 package = true
 required-version = ">=0.13,<0.14"
+# Délai avant d'adopter une version publiée : une version piégée se retire du registre le plus
+# souvent dans la semaine (même durée que le cooldown de Dependabot)
+exclude-newer = "7 days"
 
 [tool.ruff]
 line-length = 100

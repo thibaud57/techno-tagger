@@ -284,7 +284,7 @@ Les deux numéros viennent de dépôts distincts et n'ont pas à converger : `@a
 
 **Recommandation** : ✅ `package.json` est la seule source de la version : `devEngines.packageManager` avec `onFail: download` fait télécharger la bonne version sur chaque poste, et `pnpm/setup` la lit en CI. Même schéma que uv.
 
-> ⚠️ **Piège de CI.** `minimumReleaseAge` à 24 h combiné à `pnpm install --frozen-lockfile` fait échouer la CI (`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`) quand un bot vient de regénérer un lockfile pointant une transitive publiée dans les dernières 24 heures (cas documenté sur Angular avec `caniuse-lite`). `--frozen-lockfile` ne fait que vérifier, sans repli, et Dependabot appelle la CLI pnpm qui applique son propre `minimumReleaseAge` : rien à aligner côté bot. Seule parade : `minimumReleaseAgeExclude` pour les paquets qui se republient trop souvent (ne pas désactiver le réglage, protection supply-chain réelle).
+> ⚠️ **Piège de CI.** `minimumReleaseAge` combiné à `pnpm install --frozen-lockfile` fait échouer la CI (`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`) quand un bot vient de regénérer un lockfile pointant une transitive publiée dans sa fenêtre (cas documenté sur Angular avec `caniuse-lite`). `--frozen-lockfile` ne fait que vérifier, sans repli, et Dependabot appelle la CLI pnpm qui applique son propre `minimumReleaseAge` : rien à aligner côté bot. Seule parade : `minimumReleaseAgeExclude` pour les paquets qui se republient trop souvent (ne pas désactiver le réglage, protection supply-chain réelle).
 
 ### 5. PrimeNG et PrimeIcons
 **Version actuelle** : `primeng 22.1.4` (2026-10-22), `@primeicons/angular 8.0.2` (2026-09-23), `primeicons 7.0.0` (dernière MIT, 2024-03-29)
@@ -457,7 +457,7 @@ Toutes exigent `tauri` en `^2.12`. Relevé le 2026-10-29 : `shell` `2.6.0`, `dia
 **Mode de panne assumé depuis le 2026-10-15.** Sur un `pnpm-lock.yaml` à deux documents (écrit dès que `devEngines.packageManager` est déclaré), le graphe de dépendances GitHub ne lit que le premier document et rapporte zéro dépendance : **les alertes de sécurité npm se referment sans rien afficher**, les PR de bump continuent de fonctionner ([dependabot-core#15904](https://github.com/dependabot/dependabot-core/issues/15904), ouverte, derniers constats du 2026-09-23). Le pin a été retenu pour le même schéma qu'uv et que les autres projets du poste ; la veille CVE npm repose sur `just audit-ui` en CI, non bloquant, lu à chaque release ([PRODUCTION.md § Dépendances](PRODUCTION.md#dépendances)). La clôture de #15904 rend les alertes à nouveau fiables, sans rien changer au dépôt.
 
 **Pièges** :
-- **Dependabot appelle la CLI du gestionnaire** (`pnpm install`, `uv lock`, `cargo update`) : le `minimumReleaseAge: 1440` de `pnpm-workspace.yaml` s'applique à une PR Dependabot comme à une installation locale
+- **Dependabot appelle la CLI du gestionnaire** (`pnpm install`, `uv lock`, `cargo update`) : le `minimumReleaseAge` de `pnpm-workspace.yaml` s'applique à une PR Dependabot comme à une installation locale
 
 ### 7. Images Docker de la démo
 **Version actuelle** : `nginx/nginx-unprivileged:1.31.8-alpine` et `node:26.13.0-slim`, relevées le 2026-10-29 (Docker Hub)
