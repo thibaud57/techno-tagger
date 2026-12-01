@@ -70,7 +70,7 @@ stop: stop-ui stop-demo stop-app
 [group('dev')]
 [positional-arguments]
 logs *ARGS:
-    tail -n 200 "$@" "{{ DEV_DIR }}/ui.log" "{{ DEV_DIR }}/demo.log"
+    tail -n 200 "$@" "{{ DEV_DIR }}"/*.log
 
 # Lance une commande détachée et rend la main quand son port répond (`-` : process sans port, prêt s'il tient 3 s)
 [positional-arguments]
