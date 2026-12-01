@@ -7,6 +7,7 @@ paths:
 # Angular : components
 
 ## À faire
+- Écrire le template d'une page routée et de tout composant de `features/` dans un `.html` séparé, même court : l'inline est réservé aux petits utilitaires de `shared/`
 - Exposer au template en `protected readonly`, garder l'implémentation interne en `private` : le compilateur accepte `private` côté template depuis 22.2, mais `protected` reste la recommandation du style guide
 - Utiliser `input()`, `output()`, `viewChild()` et `contentChild()`, jamais les décorateurs `@Input()`, `@Output()`, `@ViewChild()`
 - Utiliser `input.required<T>()` pour un input obligatoire (erreur de compilation) et `viewChild.required()` pour un élément toujours présent
