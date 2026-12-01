@@ -13,29 +13,7 @@ import { TruncatedTextComponent } from "../display/truncated-text.component"
 @Component({
   selector: "app-path-picker",
   imports: [ButtonDirective, Label, TruncatedTextComponent],
-  template: `
-    @if (label(); as text) {
-      <label pLabel class="col-start-1" [for]="id">{{ text }}</label>
-    }
-    <button
-      pButton
-      type="button"
-      [id]="id"
-      class="w-full"
-      size="small"
-      [outlined]="true"
-      (click)="pick.emit()"
-    >
-      <ng-content select="[icon]" />{{ buttonLabel() }}
-    </button>
-    <app-truncated-text
-      class="max-w-full text-sm text-muted-color"
-      [class.justify-self-end]="pathAlign() === 'end'"
-      [class.justify-self-start]="pathAlign() === 'start'"
-      direction="rtl"
-      [text]="path() || placeholder()"
-    />
-  `,
+  templateUrl: "./path-picker.component.html",
   host: { class: "contents" },
 })
 export class PathPickerComponent {

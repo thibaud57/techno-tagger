@@ -37,6 +37,8 @@ module.exports = defineConfig([
       // Un cas d'union oublie casse au lint, pas en production (hors strictTypeChecked).
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       "@typescript-eslint/prefer-readonly": "error",
+      // Au-dela de 12 lignes, ce n'est plus un petit utilitaire (hors tsRecommended)
+      "@angular-eslint/component-max-inline-declarations": ["error", { template: 12 }],
       "@angular-eslint/directive-selector": [
         "error",
         {
