@@ -2,7 +2,7 @@
 name: verify
 description: Recette de /verify pour techno-tagger. Pilote la fenêtre Tauri par CDP de WebView2, la démo web dans un navigateur et le sidecar Python par son protocole NDJSON. À lancer avant chaque commit qui touche du code exécutable.
 argument-hint: [complet]
-allowed-tools: Bash(just dev-demo), Bash(just verify extraction), Bash(just verify engine), Bash(just verify window), Bash(just verify window-single-instance), Bash(just verify window-controls), Bash(just verify window-cache), Bash(just verify window-past-runs), Bash(just verify window-rollback), Bash(just verify window-resume), Bash(just verify demo), Bash(just verify demo-choices), Bash(just verify demo-order), Bash(just verify demo-restart), Bash(just verify demo-language), Bash(just verify demo-settings), Bash(just verify-all), mcp__plugin_playwright_playwright__*
+allowed-tools: Bash(just dev-demo), Bash(just logs), Bash(just verify extraction), Bash(just verify engine), Bash(just verify window), Bash(just verify window-single-instance), Bash(just verify window-controls), Bash(just verify window-cache), Bash(just verify window-past-runs), Bash(just verify window-rollback), Bash(just verify window-resume), Bash(just verify demo), Bash(just verify demo-choices), Bash(just verify demo-order), Bash(just verify demo-restart), Bash(just verify demo-language), Bash(just verify demo-settings), Bash(just verify-all), mcp__plugin_playwright_playwright__*
 ---
 
 # verify - Recette de techno-tagger
@@ -35,14 +35,14 @@ Les scénarios de `verify-all` pilotent l'app lancée de l'extérieur. Ce ne son
 ## Lancer
 
 ```bash
-just dev-demo                                                                          # démo web sur le port 4200, en background
+just dev-demo                                                                          # démo web sur le port 4200, au premier plan avec un timeout de 3 min : rend la main quand elle répond
 LOCALAPPDATA="$(mktemp -d)" WEBVIEW2_USER_DATA_FOLDER="$(mktemp -d)" WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222" SENTRY_DSN_UI= TECHNO_TAGGER_SENTRY_SELFTEST= just dev   # fenêtre Tauri, en background
 LOCALAPPDATA="$(mktemp -d)" TECHNO_TAGGER_SENTRY_SELFTEST= just dev-sidecar            # sidecar, alimenté par un pipe (cf. Piloter), demande une autorisation
 ```
 
 - **Prérequis** : `just check` sort vide. Le binaire de `src-tauri/binaries/` doit dater de la version courante : `SENTRY_DSN_SIDECAR= just build-sidecar` après un changement de `sidecar/src` ou de version, DSN vide pour qu'aucun crash ne parte vers la production
 - **Prêt quand** : démo, `http://localhost:4200/demo/scenario.json` répond 200. Fenêtre, une page `type: page` listée sur `http://127.0.0.1:9222/json`, trois `p-tab` à l'écran, puis la première ligne du journal du sidecar. Sidecar, la réponse à `get_version`
-- **Arrêt** : `taskkill //PID <pid> //T //F` sur le PID lancé (pas la croix de la fenêtre : cf. `preferences.json`), puis vérifier qu'aucun `techno-tagger.exe`, `tagger.exe` ni `ng serve` ne reste. Jamais `just stop` ni `just stop-app`, qui tuent par nom d'image, instance personnelle comprise, ni `just stop-ui`, qui tue ce qui écoute sur 4200 quel qu'en soit le propriétaire
+- **Arrêt** : `taskkill //PID <pid> //T //F` sur le PID lancé (pas la croix de la fenêtre : cf. `preferences.json`), puis vérifier qu'aucun `techno-tagger.exe`, `tagger.exe` ni `ng serve` ne reste. Jamais `just stop` ni `just stop-app`, qui tuent par nom d'image, instance personnelle comprise, ni `just stop-ui` ni `just stop-demo`, qui tuent ce qui écoute sur leur port (4200 par défaut) quel qu'en soit le propriétaire. `just logs` lit le log de la démo
 - **Isolation** : `LOCALAPPDATA` jetable pour le sidecar (logs, plans, dumps, cache), `WEBVIEW2_USER_DATA_FOLDER` jetable pour le profil de la webview, navigateur vierge, arborescence de test dans un dossier temporaire. Les scénarios lancent eux-mêmes ce dont ils ont besoin, sur des ports libres : `extraction` et `engine` leur process sidecar, les `window*` leur fenêtre par `tauri dev`, les `demo*` leur serveur de dev (`DEMO_URL` vise un serveur déjà lancé, une image ou l'URL publique)
 - **Lancer en background** `just verify-all` et les `window*` : la compilation de Tauri peut durer 25 minutes, plus que le délai d'un appel. Un Ctrl+C ou un SIGTERM fait nettoyer ce que le scénario a lancé ; un arrêt forcé du process (délai dépassé, `taskkill /F`) ne le peut pas, cf. Pièges
 

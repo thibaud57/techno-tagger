@@ -13,16 +13,17 @@ Ta mission est de démarrer ou d'arrêter l'environnement de développement, en 
 | Recette | Ce qu'elle lance | Quand la choisir |
 |---------|------------------|------------------|
 | `just dev` | Angular + fenêtre Tauri | Vérifier l'application complète, y compris ce qui passe par les plugins Tauri |
-| `just dev-ui` | Webview Angular seule, dans le navigateur sur le port 4200 | Travailler sur l'interface pure. Aucune API Tauri n'est disponible : dialogues, store et sidecar échouent |
-| `just dev-demo` | Démo web dans le navigateur (build `demo`), sans Tauri ni sidecar | Travailler sur le shell de démo et le rejeu du scénario enregistré |
+| `just dev-ui` | Webview Angular seule, dans le navigateur (port `UI_PORT` du Justfile) | Travailler sur l'interface pure. Aucune API Tauri n'est disponible : dialogues, store et sidecar échouent |
+| `just dev-demo` | Démo web dans le navigateur (build `demo`, port `DEMO_PORT`), sans Tauri ni sidecar | Travailler sur le shell de démo et le rejeu du scénario enregistré |
 | `just dev-sidecar` | Sidecar Python en CLI | Tester le protocole NDJSON en injectant des commandes sur stdin, sans lancer d'interface |
+| `just logs` | Log de `dev-ui` et de `dev-demo` | Lire la sortie du serveur détaché (`-f` pour suivre) |
 | `just stop` | Arrête tout | Libérer le port et tuer les process restants |
-| `just stop-ui` / `just stop-app` | Arrêt ciblé | Ne tuer qu'une moitié |
+| `just stop-ui` / `just stop-demo` / `just stop-app` | Arrêt ciblé | Ne tuer qu'une partie |
 
 ## Workflow
 
-1. **Lancer en arrière-plan** : ces recettes ne rendent jamais la main, toujours `run_in_background: true`.
-2. **Vérifier le démarrage** en relisant la sortie, jamais en supposant que c'est parti.
+1. **Lancer** : `just dev-ui` et `just dev-demo` au premier plan, avec un timeout de 3 min (la recette attend jusqu'à 120 s que le port réponde, puis rend la main). `just dev` (app desktop) garde la main tant que la fenêtre vit : `run_in_background: true`.
+2. **Vérifier le démarrage** : la recette échoue avec la fin du log si le serveur ne démarre pas. `just logs` lit le log.
 3. **Rendre l'URL ou l'état** à l'utilisateur, sans commenter davantage.
 
 ## Règles
