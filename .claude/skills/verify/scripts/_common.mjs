@@ -201,7 +201,10 @@ export function stopDemo({ server }) {
   }
 }
 
-export const openBrowser = () => chromium.launch({ channel: "chrome", headless: true })
+// Chrome du poste ; un environnement qui fournit ses navigateurs (image du worker d'agent-os, sans
+// Google Chrome) lance le Chromium qu'il porte
+export const openBrowser = () =>
+  chromium.launch(process.env.PLAYWRIGHT_BROWSERS_PATH ? { headless: true } : { channel: "chrome", headless: true })
 
 // ── Démo web : pages et gestes ───────────────────────────────────────────────
 
