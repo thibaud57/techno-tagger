@@ -106,7 +106,7 @@ jobs:
         env:
           # Grave par build.py dans le binaire fige : PyInstaller n'a pas
           # d'equivalent au --define d'esbuild. Absent, le SDK reste inerte.
-          SENTRY_DSN_SIDECAR: ${{ secrets.SENTRY_DSN_SIDECAR }}
+          SENTRY_DSN_SIDECAR: ${{ vars.SENTRY_DSN_SIDECAR }}
       # Un sidecar qui ne demarre pas passerait le build et l'updater le distribuerait.
       - run: just smoke-sidecar
 
@@ -121,9 +121,9 @@ jobs:
           # puis substitues dans le bundle par --define. Sans eux : notice de licence
           # affichee, SDK Sentry inerte dans la version distribuee.
           PRIMENG_LICENSE_KEY: ${{ secrets.PRIMENG_LICENSE_KEY }}
-          SENTRY_DSN_UI: ${{ secrets.SENTRY_DSN_UI }}
+          SENTRY_DSN_UI: ${{ vars.SENTRY_DSN_UI }}
           # Lu par le script `sourcemaps` : sans lui, la trace d'un crash Angular
-          # arrive minifiee. Org et projet ont leur defaut, non secrets.
+          # arrive minifiee. Org et projet sont en dur dans le script `sourcemaps`.
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         with:
           # La Release que release-please vient de creer, draft compris : rien a retrouver par tag.

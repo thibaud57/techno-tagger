@@ -213,20 +213,20 @@ Pas de staging : sans serveur ni base, il n'y a rien à déployer entre les deux
 
 Deux mondes distincts, à ne pas confondre.
 
-**Au build (CI)** : secrets GitHub Actions, injectés au moment du `tauri build`, jamais commités.
+**Au build (CI)** : secrets et variables GitHub Actions, injectés au moment du `tauri build`. Seuls les secrets sont à ne jamais commiter.
 
 ```bash
 # Secrets GitHub Actions (Settings → Secrets and variables → Actions)
 TAURI_SIGNING_PRIVATE_KEY=<clé privée minisign de l'updater, contenu ou chemin>
 TAURI_SIGNING_PRIVATE_KEY_PASSWORD=<mot de passe de la clé ci-dessus>
-SENTRY_DSN_SIDECAR=<DSN du projet Sentry Python `techno-tagger-sidecar`, région EU ; compilé dans le binaire du sidecar>
-SENTRY_DSN_UI=<DSN du projet Sentry JavaScript `techno-tagger-ui`, région EU ; compilé dans le bundle Angular>
 PRIMENG_LICENSE_KEY=<clé Community License, providePrimeNG({ license })>
 SENTRY_AUTH_TOKEN=<Organization Auth Token, scope org:ci non modifiable, upload des source maps de la webview et création de la release Sentry au tag>
 GITHUB_TOKEN=<fourni par Actions, publication de la Release et de l'image de la démo sur GHCR>
 RELEASE_APP_PRIVATE_KEY=<clé de la GitHub App de release, contenu intégral du fichier téléchargé ; frappe le token de release-please>
-# Variable Actions (non secrète), au même endroit que les secrets
+# Variables Actions (non secrètes, onglet Variables au même endroit que les secrets)
 RELEASE_APP_CLIENT_ID=<Client ID de la GitHub App de release>
+SENTRY_DSN_SIDECAR=<DSN du projet Sentry Python `techno-tagger-sidecar`, région EU ; compilé dans le binaire du sidecar>
+SENTRY_DSN_UI=<DSN du projet Sentry JavaScript `techno-tagger-ui`, région EU ; compilé dans le bundle Angular>
 DOKPLOY_URL=<origine du tableau de bord Dokploy, sans slash final ; job `demo`>
 DOKPLOY_TOKEN=<clé d'API Dokploy, actif à pouvoir de déploiement ; job `demo`>
 DOKPLOY_COMPOSE_ID=<identifiant du compose de la démo dans Dokploy ; job `demo`>
@@ -245,7 +245,7 @@ DEMO_IMAGE=<image publiée par le job `demo`, ghcr.io/<owner>/techno-tagger-demo
 | Clé API techno-scraper | Trousseau de l'OS via keyring (Credential Manager Windows) | Chiffré par l'OS, jamais exposé au JavaScript de la webview ([ADR-012](adrs/012-securite-cle-api-keyring.md)) |
 | Mode copie / déplacement, signal sonore, langue, dernière destination, seuils de matching | Store Tauri (fichier local) | Réglages non sensibles. L'URL de l'API n'en fait plus partie : constante du sidecar depuis le 2026-09-19 |
 
-Lancé depuis les sources, le sidecar ne lit **aucun** DSN : `core/build_info.py` le fixe vide hors packaging, SDK inerte ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)). Le DSN n'entre que dans le binaire, gravé par `build.py` depuis `SENTRY_DSN_SIDECAR` : `.env` local (jamais commité) sur `just build-sidecar`, secrets Actions en CI. Tester Sentry demande un binaire (cf. § Observabilité > Vérifier la remontée depuis l'application installée).
+Lancé depuis les sources, le sidecar ne lit **aucun** DSN : `core/build_info.py` le fixe vide hors packaging, SDK inerte ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)). Le DSN n'entre que dans le binaire, gravé par `build.py` depuis `SENTRY_DSN_SIDECAR` : `.env` local (jamais commité) sur `just build-sidecar`, variables Actions en CI. Tester Sentry demande un binaire (cf. § Observabilité > Vérifier la remontée depuis l'application installée).
 
 ```bash
 # Runtime, diagnostic uniquement (cf. § Observabilité > Vérifier la remontée depuis l'application installée)
@@ -461,7 +461,7 @@ Surface d'attaque de l'application volontairement minimale : **aucun port en éc
 | Secret | Stockage | Accès | Conséquence en cas de perte |
 |--------|----------|-------|------------------------------|
 | `TAURI_SIGNING_PRIVATE_KEY` (+ password) | Secrets GitHub Actions **et** gestionnaire de mots de passe | Injecté au build, jamais logué | 🔴 **Plus aucune mise à jour possible sur les installations existantes** |
-| `SENTRY_DSN_SIDECAR` / `SENTRY_DSN_UI` | Secrets GitHub Actions | Compilés au build, init des deux SDK (deux projets Sentry, cf. § Observabilité) | Régénérables depuis Sentry |
+| `SENTRY_DSN_SIDECAR` / `SENTRY_DSN_UI` | Variables GitHub Actions (valeur publique, pas un secret) | Compilés au build, init des deux SDK (deux projets Sentry, cf. § Observabilité) | Régénérables depuis Sentry |
 | `PRIMENG_LICENSE_KEY` | Secrets GitHub Actions | `providePrimeNG({ license })`, gravée dans le bundle par `--define` | Bandeau de licence chez les utilisateurs, renouvellement gratuit (échéance au § Rotation) |
 | `SENTRY_AUTH_TOKEN` | Secrets GitHub Actions | Upload des source maps de la webview par `pnpm build` et création de la release Sentry au tag, **Organization Auth Token**, scope `org:ci` imposé et non modifiable, jamais le token du CLI local | Régénérable côté Sentry, sans impact sur les binaires déjà distribués |
 | `DOKPLOY_URL` / `DOKPLOY_TOKEN` / `DOKPLOY_COMPOSE_ID` | Secrets GitHub Actions | Job `demo`, passés par `env:` au seul step de redéploiement. **La clé d'API est un actif à pouvoir de déploiement**, exposé à toute modification de workflow qui atteint `main`. Portée : tout le serveur, la clé portant les droits du compte qui la crée (relevé le 2026-10-26) | Régénérable côté Dokploy. Sans elle, la démo cesse de se mettre à jour, l'installeur n'est pas touché |
@@ -490,7 +490,7 @@ Une clé distincte par personne, jamais compilée dans le binaire ([ADR-012](adr
 | Secret | Fréquence | Procédure |
 |--------|-----------|-----------|
 | Clé API d'un utilisateur | Sur suspicion de fuite, ou au départ de la personne | Générer, remplacer la valeur de sa variable `API_KEYS__USER_N`, redéployer l'API, transmettre la nouvelle clé, la personne la ressaisit dans les Settings |
-| `SENTRY_DSN_SIDECAR` / `SENTRY_DSN_UI` | Sur suspicion de fuite | Régénérer côté Sentry, mettre à jour le secret GitHub, **publier une nouvelle version** : le DSN est compilé, les installations existantes gardent l'ancien jusqu'à leur mise à jour |
+| `SENTRY_DSN_SIDECAR` / `SENTRY_DSN_UI` | Sur suspicion de fuite | Régénérer côté Sentry, mettre à jour la variable GitHub, **publier une nouvelle version** : le DSN est compilé, les installations existantes gardent l'ancien jusqu'à leur mise à jour |
 | `PRIMENG_LICENSE_KEY` | Annuelle, **valide jusqu'au 2027-08-30** | Émise le 2026-08-30, tier Community, 4 sièges. Grâce de 30 jours au-delà, soit jusqu'au 2027-09-29. Renouvellement gratuit par reconfirmation d'éligibilité sur [primeui.dev/licenses/community](https://primeui.dev/licenses/community), puis mise à jour du secret. **Effectif à la prochaine release seulement** : une version déjà distribuée garde la clé expirée et affiche la notice |
 | `SENTRY_AUTH_TOKEN` | Sur suspicion de fuite | Régénérer côté Sentry, mettre à jour le secret. Effet immédiat, ce token n'est jamais compilé dans un binaire |
 | `DOKPLOY_TOKEN` (clé d'API Dokploy) | Au moins une fois par an (première échéance : 2027-10-26) ; à tout soupçon de fuite | **Révoquer côté Dokploy d'abord**, puis générer la nouvelle clé et remplacer le secret GitHub. Effet immédiat, la clé n'est jamais compilée dans un binaire |
@@ -718,7 +718,7 @@ Aucune base de données, et le code est déjà sauvegardé par GitHub. Trois act
 |-----------|-----------|-----------|--------------|
 | **Clé privée updater + son mot de passe** | À la génération, revérifié avant chaque release | Permanente | Gestionnaire de mots de passe (une entrée pour la clé, une pour son mot de passe) |
 | **Variables `API_KEYS__USER_N` (`USER_N` → personne → clé)** | À chaque ajout ou révocation d'utilisateur | Permanente | Gestionnaire de mots de passe |
-| Secrets GitHub Actions (DSN, licence PrimeNG) | Sur changement | Permanente | Gestionnaire de mots de passe, régénérables par ailleurs |
+| Secrets GitHub Actions (licence PrimeNG) | Sur changement | Permanente | Gestionnaire de mots de passe, régénérables par ailleurs |
 | Code, historique, CHANGELOG | Continu | Permanente | GitHub (dépôt public) |
 | Installeurs publiés + `latest.json` | Au tag | Permanente | GitHub Releases |
 | Image de la démo | Au tag | Une image `X.Y.Z` par release, `latest` écrasée | GHCR : **rien à sauvegarder**, l'image se reconstruit depuis le tag. La configuration de Dokploy se refait par la § Mise en place de la démo |

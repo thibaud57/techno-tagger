@@ -232,8 +232,8 @@ Après le build Angular, avant que `tauri build` n'embarque `frontendDist` : les
 
 ```bash
 sentry-cli sourcemaps upload \
-  --org "$SENTRY_ORG" \
-  --project "$SENTRY_PROJECT_UI" \
+  --org tg-ws \
+  --project techno-tagger-ui \
   --release "techno-tagger@$npm_package_version" \
   dist/techno-tagger-ui/browser
 

@@ -9,9 +9,9 @@ paths:
 # GitHub Actions : secrets et variables
 
 ## À faire
-- Stocker en secrets GitHub tout ce qui signe ou identifie : clé updater et son mot de passe, DSN et token Sentry, licence PrimeNG, `DOKPLOY_URL`, `DOKPLOY_TOKEN` et `DOKPLOY_COMPOSE_ID` du redéploiement de la démo (cf. [PRODUCTION.md § Variables d'Environnement](../../../docs/PRODUCTION.md#variables-denvironnement))
+- Stocker en secrets GitHub tout ce qui signe ou identifie : clé updater et son mot de passe, token Sentry, licence PrimeNG, `DOKPLOY_URL`, `DOKPLOY_TOKEN` et `DOKPLOY_COMPOSE_ID` du redéploiement de la démo (cf. [PRODUCTION.md § Variables d'Environnement](../../../docs/PRODUCTION.md#variables-denvironnement))
 - Passer un secret par `env:` au niveau du step qui en a besoin et le lire en `$VAR` dans le shell
-- Réserver `vars` (UI GitHub) aux valeurs non sensibles qui varient et `env:` YAML aux constantes du workflow
+- Réserver `vars` (UI GitHub) aux valeurs non sensibles qui varient (dont les DSN Sentry, valeurs publiques gravées au build) et `env:` YAML aux constantes du workflow
 - Consommer le `GITHUB_TOKEN` fourni automatiquement pour publier la Release : aucun secret à créer pour cela
 - Poser la GitHub App de release en variable `RELEASE_APP_CLIENT_ID` (non sensible, lue par `vars`) et secret `RELEASE_APP_PRIVATE_KEY` (clé complète, lignes `BEGIN` et `END` comprises) : le token d'installation est frappé à chaque run et valable 1 h, la clé n'expire pas et ne tourne que sur compromission (cf. [PRODUCTION.md § Rotation](../../../docs/PRODUCTION.md#rotation))
 - Sauvegarder la clé de signature **hors de GitHub** : sa perte rend toute mise à jour impossible sur les installations déjà déployées
