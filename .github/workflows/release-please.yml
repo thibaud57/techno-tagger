@@ -77,6 +77,7 @@ jobs:
     # Defaut a 6 heures : un build bloque les consommerait entierement
     timeout-minutes: 45
     if: needs.release-please.outputs.release_created == 'true'
+    # Shell par défaut PowerShell sous Windows : `shell: bash` explicite pour un step écrit en bash
     runs-on: windows-2025
     permissions:
       contents: write
@@ -91,6 +92,8 @@ jobs:
       - uses: ./.github/actions/setup-pnpm
       # rustup est sur le runner : canal, composants et cible lus dans rust-toolchain.toml
       - run: rustup toolchain install
+      # Jamais `src-tauri/target/release/` en cache : Tauri y copie le sidecar sans invalider la copie,
+      # un ancien binaire partirait dans l'installeur
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri

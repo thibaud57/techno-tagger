@@ -229,7 +229,7 @@ Fork de `httpx` piloté par **Pydantic Services Inc.**, documenté sur `httpx2.p
 - Règles incompatibles avec `ruff format`, à exclure : `W191`, `E111`, `E114`, `E117`, `D203`, `D206`, `D300`, `Q000` à `Q004`, `COM812` (le cas classique qui casse), `COM819`, `ISC002`
 - Mypy `strict = true` n'active pas `warn_unreachable`. Aucun paquet `types-*` ni `ignore_missing_imports` : toutes les dépendances livrent un `py.typed`
 
-**Recommandation** : ⚠️ Figer un `select` explicite plutôt que d'hériter du défaut, une montée pouvant sinon ajouter une règle en silence, et ne pas déclarer `target-version` (cf. [`.claude/rules/ruff/lint-format.md`](../.claude/rules/ruff/lint-format.md)). Mypy reste le gate bloquant : `ty` (Astral) annonce des changements de diagnostics entre deux versions quelconques, `pyrefly` (Meta) manque de recul d'usage vérifiable. Après un premier passage, un run avec `--warn-unused-ignores` repère les `# type: ignore[code]` obsolètes.
+**Recommandation** : ⚠️ Figer un `select` explicite plutôt que d'hériter du défaut, une montée pouvant sinon ajouter une règle en silence, et ne pas déclarer `target-version`. Mypy reste le gate bloquant : `ty` (Astral) annonce des changements de diagnostics entre deux versions quelconques, `pyrefly` (Meta) manque de recul d'usage vérifiable. Après un premier passage, un run avec `--warn-unused-ignores` repère les `# type: ignore[code]` obsolètes.
 
 ## Frontend
 
