@@ -529,7 +529,7 @@ Le redéploiement de la CI relance le compose cloné au dernier Deploy, sans rel
 |-------|-------|-----------|--------|
 | Dependabot | `npm`, `uv`, `cargo`, `github-actions`, `docker` | Mensuelle, sécurité à l'alerte | PRs de version vers `develop` ; PRs de sécurité vers `main`, retitrées `fix(deps):` avant le merge quand le correctif se livre ; Dependabot reste en `chore(deps)`, une montée à livrer s'écrit `fix(deps)` |
 | CI | Toutes les PRs Dependabot | À chaque PR | Même gate qualité que les PRs humaines |
-| `just audit` | `pnpm audit --audit-level=high` sur `src/`, `uv audit` sur `sidecar/` | À chaque run CI (`audit-ui`, `audit-sidecar`), et en local avant chaque release | **Non bloquant** en CI, une CVE publiée en amont ne doit pas figer une PR sans rapport ; la Checklist Release oblige à lire le résultat. `src-tauri/` non couvert, `cargo audit` exigerait une installation à part |
+| `just audit` | `pnpm audit --audit-level=high` sur `src/`, `uv audit` sur `sidecar/` | À chaque PR de code (`audit-ui`, `audit-sidecar`), et en local avant chaque release | **Non bloquant** en CI, une CVE publiée en amont ne doit pas figer une PR sans rapport ; la Checklist Release oblige à lire le résultat. `src-tauri/` non couvert, `cargo audit` exigerait une installation à part |
 
 ---
 
