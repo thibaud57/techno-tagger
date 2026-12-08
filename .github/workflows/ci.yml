@@ -41,7 +41,6 @@ jobs:
               - '**'
               - '!**/*.md'
               - '!docs/**'
-              - '!.claude/**'
 
   sidecar:
     # Exception documentee au defaut ubuntu-24.04 : le sidecar cible Windows par
