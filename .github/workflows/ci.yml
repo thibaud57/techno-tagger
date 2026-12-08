@@ -15,25 +15,25 @@ permissions:
   contents: read
 
 jobs:
-  # Markdown seul : les quatre zones sont sautees et `ci` passe quand meme. Un filtre
-  # `paths-ignore` natif laisserait `ci`, exige par la protection, sans resultat.
+  # Code deja valide : la CI complete ne tourne que sur les PR vers main et develop. Un push
+  # sur main (arbre deja teste par sa PR) et une PR de release (versions seulement) sautent
+  # les jobs lourds, comme un changement de markdown seul. Un filtre `paths-ignore` natif
+  # laisserait `ci`, exige par la protection, sans resultat.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
-      contents: read
       # Lecture des fichiers de la PR par paths-filter
       pull-requests: read
     outputs:
-      source: ${{ steps.filter.outputs.source }}
+      # PR de release reperee par sa branche : le titre d'une PR s'ecrit a la main
+      source: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && steps.filter.outputs.source == 'true' }}
+      release: ${{ startsWith(github.head_ref, 'release-please--') }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Sur push, paths-filter trouve le commit precedent sans fetch
-          fetch-depth: 0
-          persist-credentials: false
+      # Sans checkout : sur PR, paths-filter lit les fichiers par l'API
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
+        if: github.event_name == 'pull_request'
         with:
           predicate-quantifier: every
           filters: |
@@ -206,32 +206,89 @@ jobs:
         if: failure()
         run: docker logs demo || true
 
-  # Check unique exige par la protection de branche : les noms des quatre jobs
-  # ci-dessus peuvent changer sans toucher aux reglages du depot ; un job
-  # ajoute plus tard est couvert des qu'il entre dans `needs`.
+  # PR de release : seul risque, un `jsonpath` d'`extra-files` qui ne matche rien sans
+  # erreur. Chaque fichier d'`extra-files` doit donc figurer dans la PR.
+  release-files:
+    needs: changes
+    if: needs.changes.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          changed=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          missing=$(jq -r '.packages["."]["extra-files"][]? | if type == "string" then . else .path end' release-please-config.json | grep -vxF -f <(printf '%s\n' "$changed") || true)
+          [ -z "$missing" ] || { echo "::error title=release-please::extra-files sans modification : $missing"; exit 1; }
+
+  # Push sur main : une PR ne lit que les caches de sa base et de la branche par defaut,
+  # jamais ceux d'une autre PR. Ces jobs garnissent les caches de dependances, sur le meme
+  # systeme que les jobs lourds (un cache est propre a son OS), sans rien tester. Les caches
+  # de compilation (Rust, image de demo) ne se garnissent qu'en compilant : la premiere PR
+  # les reconstruit.
+  caches-windows:
+    name: Caches Windows (sidecar)
+    if: github.event_name == 'push'
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-uv
+      - name: Installer les dependances
+        run: uv sync --locked --all-groups
+        working-directory: sidecar
+
+  caches-linux:
+    name: Caches Linux (webview)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # L'action installe elle-meme les dependances verrouillees, cache active
+      - uses: ./.github/actions/setup-pnpm
+
+  # Check unique exige par la protection de branche : les noms des jobs ci-dessus
+  # peuvent changer sans toucher aux reglages du depot ; un job ajoute plus tard est
+  # couvert des qu'il entre dans `needs`.
   ci:
-    needs: [changes, sidecar, ui, tauri, demo-image]
+    needs: [changes, sidecar, ui, tauri, demo-image, release-files, caches-windows, caches-linux]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      # Zone sautee (`skipped`) = PR de markdown seul, acceptee ; detection en echec, refusee
-      - name: Verifier les quatre zones
+      # Job saute (`skipped`) accepte : markdown seul, push sur main, PR de release.
+      # Detection en echec, refusee
+      - name: Verifier les jobs
         env:
           CHANGES: ${{ needs.changes.result }}
           SIDECAR: ${{ needs.sidecar.result }}
           UI: ${{ needs.ui.result }}
           TAURI: ${{ needs.tauri.result }}
           DEMO_IMAGE: ${{ needs.demo-image.result }}
+          RELEASE_FILES: ${{ needs.release-files.result }}
+          CACHES_WINDOWS: ${{ needs.caches-windows.result }}
+          CACHES_LINUX: ${{ needs.caches-linux.result }}
         run: |
           if [[ "$CHANGES" != "success" ]]; then
             echo "::error title=CI::La detection des fichiers modifies n'est pas passee"
             exit 1
           fi
-          echo "sidecar=$SIDECAR ui=$UI tauri=$TAURI demo-image=$DEMO_IMAGE"
-          for r in "$SIDECAR" "$UI" "$TAURI" "$DEMO_IMAGE"; do
+          echo "sidecar=$SIDECAR ui=$UI tauri=$TAURI demo-image=$DEMO_IMAGE release-files=$RELEASE_FILES caches-windows=$CACHES_WINDOWS caches-linux=$CACHES_LINUX"
+          for r in "$SIDECAR" "$UI" "$TAURI" "$DEMO_IMAGE" "$RELEASE_FILES" "$CACHES_WINDOWS" "$CACHES_LINUX"; do
             if [[ "$r" == "failure" || "$r" == "cancelled" ]]; then
-              echo "::error title=CI::Une zone au moins n'est pas passee"
+              echo "::error title=CI::Un job au moins n'est pas passe"
               exit 1
             fi
           done
