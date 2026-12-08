@@ -229,7 +229,7 @@ Fork de `httpx` piloté par **Pydantic Services Inc.**, documenté sur `httpx2.p
 - Règles incompatibles avec `ruff format`, à exclure : `W191`, `E111`, `E114`, `E117`, `D203`, `D206`, `D300`, `Q000` à `Q004`, `COM812` (le cas classique qui casse), `COM819`, `ISC002`
 - Mypy `strict = true` n'active pas `warn_unreachable`. Aucun paquet `types-*` ni `ignore_missing_imports` : toutes les dépendances livrent un `py.typed`
 
-**Recommandation** : ⚠️ Figer un `select` explicite plutôt que d'hériter du défaut, une montée pouvant sinon ajouter une règle en silence, et ne pas déclarer `target-version` (cf. [`.claude/rules/ruff/lint-format.md`](../.claude/rules/ruff/lint-format.md)). Mypy reste le gate bloquant : `ty` (Astral) annonce des changements de diagnostics entre deux versions quelconques, `pyrefly` (Meta) manque de recul d'usage vérifiable. Après un premier passage, un run avec `--warn-unused-ignores` repère les `# type: ignore[code]` obsolètes.
+**Recommandation** : ⚠️ Figer un `select` explicite plutôt que d'hériter du défaut, une montée pouvant sinon ajouter une règle en silence, et ne pas déclarer `target-version`. Mypy reste le gate bloquant : `ty` (Astral) annonce des changements de diagnostics entre deux versions quelconques, `pyrefly` (Meta) manque de recul d'usage vérifiable. Après un premier passage, un run avec `--warn-unused-ignores` repère les `# type: ignore[code]` obsolètes.
 
 ## Frontend
 
@@ -454,8 +454,6 @@ Toutes exigent `tauri` en `^2.12`. Relevé le 2026-10-29 : `shell` `2.6.0`, `dia
 **Version actuelle** : app GitHub intégrée, aucune version épinglée par le dépôt : la CLI qui régénère chaque lockfile est celle installée par le job (pnpm, uv, cargo)
 **Stabilité** : ✅
 
-**Mode de panne assumé depuis le 2026-10-15.** Sur un `pnpm-lock.yaml` à deux documents (écrit dès que `devEngines.packageManager` est déclaré), le graphe de dépendances GitHub ne lit que le premier document et rapporte zéro dépendance : **les alertes de sécurité npm se referment sans rien afficher**, les PR de bump continuent de fonctionner ([dependabot-core#15904](https://github.com/dependabot/dependabot-core/issues/15904), ouverte, derniers constats du 2026-09-23). Le pin a été retenu pour le même schéma qu'uv et que les autres projets du poste ; la veille CVE npm repose sur `just audit-ui` en CI, non bloquant, lu à chaque release ([PRODUCTION.md § Dépendances](PRODUCTION.md#dépendances)). La clôture de #15904 rend les alertes à nouveau fiables, sans rien changer au dépôt.
-
 **Pièges** :
 - **Dependabot appelle la CLI du gestionnaire** (`pnpm install`, `uv lock`, `cargo update`) : le `minimumReleaseAge` de `pnpm-workspace.yaml` s'applique à une PR Dependabot comme à une installation locale
 
@@ -499,7 +497,6 @@ Les couples ⚠️ et ❌ sont détaillés dans [Conflits Potentiels](#conflits-
 | **Aucun mock HTTP ne supporte `httpx2`.** `respx` dépend de `httpx>=0.25.0`, `pytest-httpx` de `httpx==0.28.*`. Les PR de support (respx#317, pytest-httpx#239) sont ouvertes | 🟢 | Le « client techno-scraper mocké » d'[ARCHITECTURE.md § Stratégie de Tests](ARCHITECTURE.md#stratégie-de-tests) repose sur le `MockTransport` natif d'`httpx2`, injecté par le paramètre `transport`. **Tranché** : fixtures dans `sidecar/tests/conftest.py` et `sidecar/tests/helpers/scraper_responses.py` |
 | **`keyring` ne trouve pas son backend dans le binaire PyInstaller** : `RuntimeError: No recommended backend was available` au runtime, l'analyse statique ne voyant pas les entry points | 🔴 | Forcer `PYTHON_KEYRING_BACKEND=keyring.backends.Windows.WinVaultKeyring` ou `keyring.set_keyring(WinVaultKeyring())`, plus `--collect-metadata keyring` et `--hidden-import win32ctypes.pywin32.win32cred,win32ctypes.pywin32.pywintypes`. **Tester sur le binaire figé, jamais seulement sur les sources** (validé sur l'application installée le 2026-10-21) |
 | **`sentry_sdk.init()` peut planter dans le binaire figé** : les intégrations sont importées par `importlib.import_module` et le code n'intercepte que `DidNotEnable` et `SyntaxError`, pas `ImportError` | 🟡 | `hook-sentry_sdk.py` couvre le cas nominal. `init_sentry` (`sidecar/src/tagger/core/observability.py`) protège l'import et l'appel : une remontée d'erreurs cassée ne doit jamais empêcher l'application de démarrer (self-test de l'application installée confirmé le 2026-10-19) |
-| **Le `pnpm-lock.yaml` à deux documents referme les alertes de sécurité npm en silence** (dependabot-core#15904) | 🟡 | `just audit-ui` en CI, cf. [§ Dependabot](#6-dependabot) |
 | **`externalBin` ne prend qu'un exécutable**, or PyInstaller `--onedir` produit un exe plus un dossier `_internal/` | 🟡 | Exe suffixé en `bundle.externalBin`, dossier en `bundle.resources` **sous forme objet**. La forme tableau le range sous `binaries/_internal/` et le sidecar meurt sur `Failed to load Python DLL`, invisible en `tauri dev`. Vérifié sur artefact, pas seulement au build |
 | **`picomatch` 4.0.7 (transitive de l'outillage Angular et Vite) est signalée par l'audit npm** (GHSA-fc5q-39xc-vjpf, ReDoS, sévérité haute, `<= 4.0.7`) : aucune version corrigée n'est publiée, donc aucune montée ni `overrides` possible | 🟡 | Suivre l'avis et monter dès qu'une version corrigée existe ; `just audit-ui` la remonte en CI (relevé le 2026-11-18, registre npm). Pas dans Montées Bloquées : il n'y a rien à monter |
 | **`tauri-action` n'offre aucun hook pour construire un sidecar** avant `tauri build` | 🟢 | Construire le binaire PyInstaller et le copier dans `src-tauri/binaries/` dans une étape antérieure du même job |
@@ -602,7 +599,7 @@ Les faux positifs antivirus **ne se vérifient pas ici** : mesure dans la Checkl
 - [x] `pnpm/setup` est pinné sur le SHA de la v3.1.2 et les workflows n'appellent ni `corepack enable` ni `actions/setup-node` (relevé les 2026-10-23 et 2026-10-27)
 - [ ] Le cache pnpm fonctionne sur le runner Windows
 - [ ] `pnpm install --frozen-lockfile` passe sur une PR Dependabot fraîche, sans `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`
-- [ ] Le graphe de dépendances GitHub liste les dépendances d'`uv`, de `cargo` et de `github-actions` (npm : zéro attendu tant que dependabot-core#15904 est ouverte)
+- [ ] Le graphe de dépendances GitHub liste les dépendances d'`uv`, de `cargo`, de `npm` et de `github-actions`
 
 **Vérifications visuelles** :
 

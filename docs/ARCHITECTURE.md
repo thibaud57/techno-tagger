@@ -654,7 +654,7 @@ Aucun pour l'application, qui tourne intégralement sur la machine de l'utilisat
 
 ### CI/CD
 
-**GitHub Actions**, calqué sur techno-scraper : gate qualité à chaque push et pull request, **release-please** sur commits Conventional (tags `v*`), puis build PyInstaller Windows, signature de l'updater et publication de l'installeur dans le même workflow. **Le build est chaîné en `needs:` au job release-please, jamais posé sur `on: push: tags`** : un tag créé par le `GITHUB_TOKEN` ne déclenche aucun workflow, la Release resterait vide sans la moindre erreur. Pipelines, token de GitHub App et pièges : [PRODUCTION.md § Pipelines](PRODUCTION.md#pipelines).
+**GitHub Actions**, calqué sur techno-scraper : gate qualité complet sur chaque pull request vers `develop` ou `main` (code déjà validé sauté au push de `main` et sur la PR de release), **release-please** sur commits Conventional (tags `v*`), puis build PyInstaller Windows, signature de l'updater et publication de l'installeur dans le même workflow. **Le build est chaîné en `needs:` au job release-please, jamais posé sur `on: push: tags`** : un tag créé par le `GITHUB_TOKEN` ne déclenche aucun workflow, la Release resterait vide sans la moindre erreur. Pipelines, token de GitHub App et pièges : [PRODUCTION.md § Pipelines](PRODUCTION.md#pipelines).
 
 **Branches** : `main`, `develop`, `feature/*` et `hotfix/*`, comme techno-scraper.
 
