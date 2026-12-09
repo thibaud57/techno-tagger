@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import threading
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 from unittest.mock import patch
@@ -16,7 +17,7 @@ from ndjson_loop import (
     drive,
     line,
     line_of,
-    start_tagging,
+    start_command,
 )
 
 from tagger import __main__ as main
@@ -30,8 +31,8 @@ if TYPE_CHECKING:
     from tagger.handlers import CurrentRun
     from tagger.protocol import Event, ExtractPlaylist, StartTagging
 
-# Assez long pour que la boucle lise la commande suivante pendant que le run meurt.
-STOP_DELAY: Final = 0.2
+# Laisse la boucle lire la relance pendant que le run meurt : un refus part en quelques ms.
+REFUSAL_GRACE: Final = 0.05
 
 
 def test_answers_a_version_request() -> None:
@@ -138,44 +139,74 @@ def test_refuses_a_second_extraction_while_one_is_in_progress(
     assert [event["event"] for event in events].count("extraction_finished") == 1
 
 
+@dataclass(frozen=True, slots=True)
+class EndlessRun:
+    """Un run sans fin, dont la mort est a la main du test."""
+
+    started: asyncio.Event
+    release: asyncio.Event
+
+
 @pytest.fixture
-def tagging_slow_to_stop(monkeypatch: pytest.MonkeyPatch) -> None:
+def endless_tagging(monkeypatch: pytest.MonkeyPatch) -> EndlessRun:
     """Un run sans fin qui met du temps a mourir, comme le vrai dont la sortie du cache
-    attend les telechargements en vol. Borne : une annulation perdue echoue, sans geler.
+    attend les telechargements en vol : il ne meurt que quand le test relache `release`.
+    Borne : une annulation perdue echoue, sans geler.
     """
+    run = EndlessRun(started=asyncio.Event(), release=asyncio.Event())
 
     async def endless(
         command: StartTagging,
         emit: Callable[[Event], None],
         adopt: Callable[[CurrentRun], None],
     ) -> Event:
+        run.started.set()
         try:
             await asyncio.wait_for(asyncio.Event().wait(), timeout=EXPECT_TIMEOUT)
         finally:
-            await asyncio.sleep(STOP_DELAY)
+            await asyncio.wait_for(run.release.wait(), timeout=EXPECT_TIMEOUT)
         raise AssertionError("un run annule ne rend jamais son evenement de fin")
 
     monkeypatch.setattr(main, "handle_start_tagging", endless)
+    return run
 
 
-@pytest.mark.usefixtures("tagging_slow_to_stop")
-def test_a_cancelled_run_leaves_the_loop_alive(tmp_path: Path) -> None:
+@pytest.mark.asyncio
+async def test_a_cancelled_run_leaves_the_loop_alive(
+    tmp_path: Path, endless_tagging: EndlessRun
+) -> None:
     """`CancelledError` termine la tache sans remonter au TaskGroup, qui l'ignore."""
-    events = drive(start_tagging(tmp_path) + line("cancel_run") + line("get_version"))
+    endless_tagging.release.set()
 
-    assert [event["event"] for event in events] == ["version"]
+    async with conversation() as talk:
+        talk.send(**start_command(tmp_path))
+        await endless_tagging.started.wait()
+        talk.send(command="cancel_run")
+        talk.send(command="get_version")
+        await talk.expect("version")
+
+    assert [event["event"] for event in talk.events] == ["version"]
 
 
-@pytest.mark.usefixtures("tagging_slow_to_stop")
-def test_a_run_started_right_after_a_cancellation_is_not_refused(tmp_path: Path) -> None:
+@pytest.mark.asyncio
+async def test_a_run_started_right_after_a_cancellation_is_not_refused(
+    tmp_path: Path, endless_tagging: EndlessRun
+) -> None:
     """Regression : le run annule mourait encore quand la relance arrivait, qui repartait
     en `phase_busy` du run, code que l'interface lit comme un run qui continue.
     """
-    commands = start_tagging(tmp_path) + line("cancel_run") + start_tagging(tmp_path)
+    async with conversation() as talk:
+        talk.send(**start_command(tmp_path))
+        await endless_tagging.started.wait()
+        talk.send(command="cancel_run")
+        talk.send(**start_command(tmp_path))
+        # Attente negative, la plus courte qui laisse la boucle lire la relance : qu'elle
+        # n'ait pas a attendre la mort du run ne se voit que par le refus qu'elle emet
+        await asyncio.sleep(REFUSAL_GRACE)
+        endless_tagging.release.set()
+        talk.shut_down()
 
-    events = drive(commands + line("shutdown"))
-
-    assert [event for event in events if event["event"] == "error"] == []
+    assert [event for event in talk.events if event["event"] == "error"] == []
 
 
 def test_waits_for_an_extraction_before_leaving_on_shutdown(extraction: dict[str, object]) -> None:

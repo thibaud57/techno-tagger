@@ -12,6 +12,7 @@ importable a plat grace au `pythonpath` de la configuration pytest.
 """
 
 import logging
+import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 from unittest.mock import patch
@@ -67,14 +68,20 @@ def captured_exceptions() -> Iterator[MagicMock]:
         yield capture
 
 
-@pytest.fixture
-def vlc_dump(tmp_path: Path) -> Path:
-    """Dump `vlc_media.db` de test, bati sur le DDL reel de VLC Android.
+@pytest.fixture(scope="session")
+def vlc_dump_model(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Dump `vlc_media.db` de test, bati une fois sur le DDL reel de VLC Android.
 
     Construit dynamiquement pour couvrir des variantes de schema et puisque SQLite
     est binaire : le DDL seul, versionnable, vit dans `helpers/vlc_dump.py`.
     """
-    return build_dump(tmp_path / "vlc_media.db")
+    return build_dump(tmp_path_factory.mktemp("vlc") / "vlc_media.db")
+
+
+@pytest.fixture
+def vlc_dump(tmp_path: Path, vlc_dump_model: Path) -> Path:
+    """Copie du modele, que le test peut modifier sans toucher les autres."""
+    return Path(shutil.copyfile(vlc_dump_model, tmp_path / "vlc_media.db"))
 
 
 @pytest.fixture
