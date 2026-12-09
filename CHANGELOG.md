@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.12](https://github.com/thibaud57/techno-tagger/compare/v1.1.11...v1.1.12) (2026-12-09)
+
+
+### Bug Fixes
+
+* la démo web se vérifie sous Linux avec le Chromium de l'environnement ([#230](https://github.com/thibaud57/techno-tagger/issues/230)) ([829f8a6](https://github.com/thibaud57/techno-tagger/commit/829f8a69827a617d82616ecfd23a12ebfb856cd5))
+
 ## [1.1.11](https://github.com/thibaud57/techno-tagger/compare/v1.1.10...v1.1.11) (2026-11-17)
 
 
