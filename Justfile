@@ -12,6 +12,8 @@ UI_PORT := env("UI_PORT", "4200")
 DEMO_PORT := env("DEMO_PORT", "4200")
 DEV_DIR := env("TMPDIR", "/tmp") / "just-dev" / file_name(justfile_directory()) + "-" + sha256(justfile_directory())
 ZIZMOR_VERSION := "1.32.0"
+# Jamais `auto` : dans un container sans limite CPU, il compte les coeurs de l'hote
+TEST_WORKERS := env("TEST_WORKERS", "2")
 
 # ── Dev ───────────────────────────────────────────────────────────────────────
 
@@ -277,9 +279,14 @@ typecheck: typecheck-ui typecheck-sidecar
 [group('quality')]
 [working-directory('sidecar')]
 test-sidecar:
-    # Seuil porte ici et non dans addopts : sur un run cible, la couverture
-    # globale serait mecaniquement basse
-    uv run pytest --cov-fail-under=80
+    # Mesure, seuil et workers portes ici et non dans addopts : un run cible paierait la mesure
+    # et le demarrage des workers, et sa couverture globale serait mecaniquement basse.
+    # loadfile : un fichier tient sur un seul worker, or test_demo_scenario.py partage un
+    # enregistrement de module de 40 s que chaque worker rejouerait. `xdist_group` avec
+    # `--dist loadgroup` serait plus fin, mais pytest 9.2 a retire `Node._nodeid` : xdist 3.8.0
+    # n'applique plus le groupe, sans erreur (pytest-xdist#1386, corrige sur master, non publie
+    # au 2026-12-09). Revenir a loadgroup une fois xdist 3.9 publie
+    uv run pytest --cov --cov-fail-under=80 -n {{ TEST_WORKERS }} --dist loadfile
 
 # Tests de la webview, sans watch, plancher de couverture compris
 [group('quality')]

@@ -146,16 +146,17 @@ asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["error"]
 # Un xfail qui passe est une correction non consignee : il doit echouer
 xfail_strict = true
-# Le seuil de couverture est bloquant dans `just test` et non ici : sur un run
-# cible, la couverture globale est basse et l'habitude deviendrait de passer --no-cov
+# Mesure, seuil de couverture et workers vivent dans `just test-sidecar` et non ici : un run
+# cible paierait la mesure et le demarrage des workers, et sa couverture globale, basse,
+# ferait prendre l'habitude de passer --no-cov
 addopts = [
-    "--cov=tagger",
     "--strict-markers",
     "--strict-config",
     "--import-mode=importlib",  # pas de bricolage sys.path, le packaging uv suffit
 ]
 
 [tool.coverage.run]
+source = ["tagger"]
 # Une branche non prise compte comme couverte en mode ligne, pas ici.
 branch = true
 relative_files = true
@@ -183,5 +184,6 @@ dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.4.1",
     "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.8.0",
     "ruff>=0.17.4",
 ]
