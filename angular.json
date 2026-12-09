@@ -116,7 +116,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "isolate": true
+            "runnerConfig": true
           },
           "configurations": {
             "coverage": {

@@ -38,6 +38,7 @@ Zone `sidecar/`, gestionnaire **uv**, fichiers `sidecar/pyproject.toml` + `sidec
 | pytest | `9.2.0` | ✅ | `filterwarnings = error` appliqué dès `pytest_configure` : `asyncio_default_fixture_loop_scope` posé explicitement (relevé le 2026-10-29) |
 | pytest-asyncio | `1.4.1.post1` | ✅ | Fixture `event_loop` supprimée en 1.0, `event_loop_policy` dépréciée en 1.4 |
 | pytest-cov | `7.1.0` | ✅ | Corrige un calcul de total qui faussait `--cov-fail-under` |
+| pytest-xdist | `3.8.0` | ⚠️ | `--dist loadgroup` n'applique plus `xdist_group` sous pytest 9.2 (`Node._nodeid` retiré), sans erreur : corrigé sur `master` (pytest-xdist#1386, #1388), absent de la 3.8.0, relevé le 2026-12-09. La recette `test-sidecar` groupe donc par fichier (`--dist loadfile`) |
 | Ruff | `0.17.4` | ⚠️ | La 0.16.0 fait passer le jeu par défaut de 59 à 413 règles : une config copiée d'un projet antérieur produira un diff massif. Voir § Ruff et Mypy |
 | Mypy | `2.4.1` | ✅ | Toutes les dépendances livrent un `py.typed`, aucun paquet `types-*` requis (cf. § Ruff et Mypy) |
 
@@ -514,7 +515,7 @@ Les versions vivent dans les tableaux ci-dessus et dans les lockfiles : cette se
 - **Python** : `requires-python = ">=3.14,<3.15"`. La borne haute existe pour que PyInstaller empaquette exactement l'interpréteur testé, pas pour exclure 3.15. Un `.python-version` fige la version qu'`uv` installe et que la CI reprend, c'est le fichier que vise la procédure de bump de [PRODUCTION.md § Composants applicatifs](PRODUCTION.md#composants-applicatifs)
 - **uv** : `[build-system] requires = ["uv_build>=0.13.7,<0.14"]` et `[tool.uv] required-version = ">=0.13,<0.14"`. `test_uv_build_follows_the_required_uv_minor` garde les deux plages sur le même minor
 - **`[tool.mypy]`** : `untyped_calls_exclude = ["mutagen"]` : son `py.typed` n'annote ni ses frames ni les méthodes de ses tags, chaque appel demanderait sinon un `# type: ignore[no-untyped-call]`. Override ciblé sur `tagger._build_info` (`ignore_missing_imports = true`) : module gravé par `build.py` au packaging, absent d'un arbre propre ; ciblé plutôt que global, pour que la disparition des types d'une vraie dépendance reste une erreur. `explicit_package_bases = true` et un `mypy_path` ancré sur `$MYPY_CONFIG_FILE_DIR` : les tests ne sont pas des packages (pytest en `importlib`), et sans bases explicites deux `conftest.py` donnent le même module `conftest`, ce qui arrête Mypy
-- **`[tool.pytest.ini_options]`** : le seuil `--cov-fail-under=80` vit dans la recette `just test` et non dans `addopts` : il mesure la couverture globale, donc dans `addopts` il ferait échouer toute exécution ciblée sur un seul fichier
+- **`[tool.pytest.ini_options]`** : la mesure (`--cov`), le seuil (`--cov-fail-under=80`) et les workers (`-n`) vivent dans la recette `just test-sidecar` et non dans `addopts` : la couverture est globale, donc dans `addopts` elle ferait échouer toute exécution ciblée sur un seul fichier, et un run de trois tests paierait le démarrage des workers. `source` est posé sous `[tool.coverage.run]` pour que `--cov` sans argument mesure `tagger`
 
 ### sidecar/build.py
 
@@ -528,6 +529,11 @@ Les versions vivent dans les tableaux ci-dessus et dans les lockfiles : cette se
 - **`devEngines.packageManager`** : seule source de pnpm, `onFail: download`. Pas de champ `packageManager` (legacy, Corepack). Le lockfile à deux documents est assumé, cf. [§ Dependabot](#6-dependabot)
 - **`pnpm-workspace.yaml`** à créer même sans monorepo, pour `allowBuilds: { esbuild: true }` et les réglages que le `.npmrc` n'accepte plus depuis pnpm 11. **`overrides`** : aucun depuis le 2026-10-29 (cf. § Angular)
 - **Plages** : `typescript` en `~6.0.0` (tilde, pour rester sous 6.1), `eslint` en `^10.14.0` (la ligne 9 est dépréciée sur npm ; `angular-eslint` 22.6.0 accepte `^9.0.0 || ^10.0.0`, peer lue dans `pnpm-lock.yaml`, relevé le 2026-10-29).
+
+### angular.json, vitest-base.config.mts
+
+- **`test.options.runnerConfig: true`** : le builder `@angular/build:unit-test` ne porte ni `restoreMocks`, ni `unstubGlobals`, ni `maxWorkers`, qui vivent dans `vitest-base.config.mts` à la racine. `maxWorkers` est appliqué par le builder : sur 12 specs d'1,5 s, la durée passe de 22 s (1 worker) à 11,6 s (2) puis 8,7 s (4) (relevé le 2026-12-09, Angular 22.2.6, Vitest 5.1.0)
+- **Pas d'`isolate: true`** : le défaut du builder est `isolate: false`, validé sur 1105 tests par un run en ordre fixe et quatre runs en `sequence.shuffle: true`, après correction de `preferences.service.spec.ts` (son `vi.mock` ne s'appliquait pas quand un fichier passé avant dans le worker avait déjà chargé le vrai plugin). `vitest doctor` n'est pas utilisable ici : hors du builder, les specs Angular ne se compilent pas
 
 ### src/styles.css, .prettierrc, eslint.config.js
 

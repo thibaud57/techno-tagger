@@ -678,6 +678,8 @@ def _environment(app_data: Path, api: FakeApi, *, at: datetime, run_id: str) -> 
     with (
         installed(backend),
         patch.dict(os.environ, {"LOCALAPPDATA": str(app_data)}),
+        # Des centaines de fsync par enregistrement, pour une durabilite que rien ne relit
+        patch.object(os, "fsync"),
         patch.object(handlers, "tagging_transports", partial(transports, api, FakeCdn())),
         patch.object(scraper_client, "_BANDCAMP_HOST", BANDCAMP_DEMO_HOST),
         # Les gates tiennent leur place du semaphore : a 3 places, la recherche du morceau
