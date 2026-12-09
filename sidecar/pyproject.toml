@@ -146,9 +146,7 @@ asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["error"]
 # Un xfail qui passe est une correction non consignee : il doit echouer
 xfail_strict = true
-# Mesure, seuil de couverture et workers vivent dans `just test-sidecar` et non ici : un run
-# cible paierait la mesure et le demarrage des workers, et sa couverture globale, basse,
-# ferait prendre l'habitude de passer --no-cov
+# Mesure, seuil et workers dans `just test-sidecar` : un run ciblé ne les paie pas
 addopts = [
     "--strict-markers",
     "--strict-config",
