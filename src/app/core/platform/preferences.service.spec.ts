@@ -1,12 +1,12 @@
 import { TestBed } from "@angular/core/testing"
-import { type Store, load } from "@tauri-apps/plugin-store"
+import type { Store } from "@tauri-apps/plugin-store"
 import { vi } from "vitest"
 
 import { CUSTOM_THRESHOLDS } from "../../../testing/settings"
 import {
   DEFAULT_EXTRACTION_MODE,
   DEFAULT_SOUND_SIGNAL,
-  PreferencesService,
+  type PreferencesService,
 } from "./preferences.service"
 
 // Seul spec qui mocke le plugin : `PreferencesService` en est l'adaptateur, les autres specs le
@@ -25,9 +25,15 @@ const storeStub = (value?: unknown): Store =>
 
 describe("PreferencesService", () => {
   let service: PreferencesService
+  let load: typeof import("@tauri-apps/plugin-store").load
 
-  beforeEach(() => {
-    service = TestBed.inject(PreferencesService)
+  // Sans isolation, un fichier passe avant dans le worker a deja charge le vrai plugin dans le
+  // service en cache : le `vi.mock` ne s'applique qu'aux imports faits apres la remise a zero
+  beforeEach(async () => {
+    vi.resetModules()
+    ;({ load } = await import("@tauri-apps/plugin-store"))
+    const { PreferencesService: Fresh } = await import("./preferences.service")
+    service = TestBed.inject(Fresh)
   })
 
   it.each([

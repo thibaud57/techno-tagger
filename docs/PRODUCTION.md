@@ -29,32 +29,32 @@ Ce qui distingue ce projet d'une API : **il n'y a pas de consommateur de contrat
 
 ### Flow
 ```
-feature/* → develop → main → tag vX.Y.Z → build + GitHub Release → updater   (flux normal)
-hotfix/*  → main → tag vX.Y.Z → build + GitHub Release → updater             (flux hotfix)
+<type>/<slug> → develop → main → tag vX.Y.Z → build + GitHub Release → updater   (flux normal)
+hotfix/<slug> → main → tag vX.Y.Z → build + GitHub Release → updater             (flux hotfix)
 ```
 
-`main` = branche d'intégration de production : ce qui y est mergé est **candidat**, mais **c'est le tag qui construit et publie**. `develop` = branche d'intégration où s'accumulent les features.
+`main` = branche d'intégration de production : ce qui y est mergé est **candidat**, mais **c'est le tag qui construit et publie**. `develop` = branche d'intégration où s'accumulent les features. Branches de travail et types : convention Git commune (CLAUDE.md user § Git & intégration), `<type>/<slug>` et `feat/<feature-slug>` pour un epic.
 
 ### Flux Release
 
 | Étape | Branch | Environnement | Déclencheur |
 |-------|--------|---------------|-------------|
-| Développement | `feature/*` | Local (`tauri dev`, binaire de `just build-sidecar`) | Manuel |
-| Validation qualité | `feature/*` → PR | CI (GitHub Actions) | Push / PR : Ruff + Mypy + pytest, lint + typecheck + Vitest, `just build-sidecar` + `just smoke-sidecar` puis `cargo clippy --locked -- -D warnings` + `cargo fmt --check` |
-| Intégration | `develop` | Local | Merge `feature/*` → `develop` |
-| Intégration prod | `main` | Aucune publication | Merge `develop` → `main` (lot de features prêt) |
+| Développement | `<type>/<slug>` | Local (`tauri dev`, binaire de `just build-sidecar`) | Manuel |
+| Validation qualité | `<type>/<slug>` → PR | CI (GitHub Actions) | PR vers `develop` : Ruff + Mypy + pytest, lint + typecheck + Vitest, `just build-sidecar` + `just smoke-sidecar` puis `cargo clippy --locked -- -D warnings` + `cargo fmt --check` |
+| Intégration | `develop` | Local | Squash-merge `<type>/<slug>` → `develop` (`gh pr merge <n> --squash --delete-branch`) |
+| Intégration prod | `main` | Aucune publication | Squash-merge `develop` → `main` (lot de features prêt), sans `--delete-branch` ; la CI complète de cette PR teste l'état combiné de `develop` |
 | PR release (CHANGELOG + bump) | `release-please--branches--main--*` | - | Auto à chaque push sur `main` (release-please) |
 | Tag + **build + publication** | - | Distribution (GitHub Releases) | Merge de la PR release-please → tag `vX.Y.Z` → job de build **chaîné** (cf. § Pipelines) |
-| Resync develop | `develop` | Local | Back-merge `main` → `develop` après tag |
+| Resync develop | `develop` | Local | Back-merge `main` → `develop` en local puis push, après tag (GitHub n'offre que le squash) |
 
 ### Flux Hotfix
 
 | Étape | Branch | Environnement | Déclencheur |
 |-------|--------|---------------|-------------|
-| Correctif | `hotfix/*` depuis `main` | Local | Manuel |
-| Intégration prod | `main` | - | Merge `hotfix/*` → `main` (PR titrée `fix:`) |
+| Correctif | `hotfix/<slug>` depuis `main` | Local | Manuel |
+| Intégration prod | `main` | - | Squash-merge `hotfix/<slug>` → `main` (PR titrée `fix:`, `--delete-branch`) |
 | Tag + **build + publication** | - | Distribution | Merge de la PR release-please (bump PATCH) → tag → build chaîné |
-| Resync develop | `develop` | Local | Back-merge `main` → `develop` après tag |
+| Resync develop | `develop` | Local | Back-merge `main` → `develop` en local puis push, après tag (GitHub n'offre que le squash) |
 
 > ⚠️ **Un hotfix n'atteint l'utilisateur qu'au prochain lancement de son application.** L'updater vérifie au démarrage, ou quand l'utilisateur lance la recherche depuis Réglages > Administration : quelqu'un qui laisse l'app ouverte sans y penser, ou qui ne la rouvre pas de la semaine, reste sur la version cassée. Il n'existe aucun canal pour forcer une mise à jour, ni pour savoir qui l'a prise. C'est la différence structurelle avec une API, où un déploiement corrige tout le monde d'un coup.
 
@@ -68,13 +68,14 @@ Scope conseillé = la zone ou le module concerné : `sidecar`, `ui`, `tauri`, ou
 |------|-------|----------------|
 | `feat` | Nouvelle feature visible (`feat(playlists): support M3U8 étendu`) | **MINOR bump** |
 | `feat!` | Schéma de rapport ou de plan de run incompatible (footer `BREAKING CHANGE:` accepté aussi) | **MAJOR bump** |
-| `fix` | Correction (parsing, scoring, écriture de tags, interface) | **PATCH bump** |
+| `fix` | Correction (parsing, scoring, écriture de tags, interface), montée de dépendance à livrer (`fix(deps)`), annulation d'un changement livré | **PATCH bump** |
 | `docs` | Documentation uniquement (docs/, ADRs, README) | skip |
 | `refactor` | Refactoring sans changement de comportement | skip |
 | `test` | Ajout / modification de tests ou de fixtures | skip |
-| `chore` | Outillage, dépendances (`pnpm-lock.yaml`, `uv.lock`, `Cargo.lock`), CI, config Tauri | skip |
+| `ci` | Workflows GitHub Actions | skip |
+| `chore` | Outillage, dépendances montées par Dependabot (`chore(deps)`), config Tauri | skip |
 
-> ⚠️ **PR `develop → main`** : le squash-merge crée 1 commit sur `main` portant le **titre de la PR** comme message. Titre obligatoirement `feat:` / `fix:` / `feat!:`, sinon release-please skip → pas de PR de release → pas de tag → **pas de build, donc aucune mise à jour distribuée**. Dépôt en squash seul, commit = titre de la PR, corps vide. Forcer une version : `gh pr merge <n> --squash --body "Release-As: X.Y.Z"`.
+> ⚠️ **PR `develop → main`** : le squash-merge crée 1 commit sur `main` portant le **titre de la PR** comme message. Titre obligatoirement `feat:` / `fix:` / `feat!:`, sinon release-please skip → pas de PR de release → pas de tag → **pas de build, donc aucune mise à jour distribuée**. Dépôt en squash seul : commit = titre de la PR, corps vide. Forcer une version : `gh pr merge <n> --squash --body "Release-As: X.Y.Z"`.
 
 ## Propagation de la version
 
@@ -87,14 +88,14 @@ Quatre fichiers portent un numéro de version, pour une seule vérité :
 | `src-tauri/Cargo.toml` | release-please | `extra-files` (updater TOML générique sur `package.version`) |
 | `sidecar/pyproject.toml` | release-please | `extra-files` (updater TOML générique sur `project.version`) |
 
-> 🔴 **Les deux lockfiles portent aussi la version du package local**, dans un tableau `[[package]]` : `extra-files` les bumpe par un filtre sur son nom (`tagger` pour `sidecar/uv.lock`, `techno-tagger` pour `src-tauri/Cargo.lock`). Un filtre qui ne matche plus rien n'échoue pas : `test_the_lockfile_bumps_filter_on_the_local_package_name` garde le nom recopié, et `uv sync --locked` comme `cargo clippy --locked` font échouer la CI de la PR de release sur un lock désaccordé. Sans ces gardes, `uv.lock` casserait le build de release et `Cargo.lock` serait réécrit en silence au build.
+> 🔴 **Les deux lockfiles portent aussi la version du package local**, dans un tableau `[[package]]` : `extra-files` les bumpe par un filtre sur son nom (`tagger` pour `sidecar/uv.lock`, `techno-tagger` pour `src-tauri/Cargo.lock`). Un filtre qui ne matche plus rien n'échoue pas : `test_the_lockfile_bumps_filter_on_the_local_package_name` garde le nom recopié, et le job `release-files` de la CI de la PR de release échoue si un lockfile n'y figure pas. Sans ces gardes, `uv.lock` casserait le build de release (`uv sync --locked`) et `Cargo.lock` serait réécrit en silence au build.
 
 > La version compte au-delà du CHANGELOG : c'est elle que le sidecar passe en `release=` à Sentry (`techno-tagger@X.Y.Z`), et c'est elle que l'updater compare pour décider d'une mise à jour. Un bump manuel oublié quelque part rend le tri Sentry faux ou une mise à jour invisible.
 
 ## Checklist Release
 
 **Automatisé (vérifier le statut avant de merger) :**
-- [ ] CI verte : Ruff + Mypy strict + pytest sur `sidecar/`, lint + typecheck + Vitest sur `src/`, `just build-sidecar` et `just smoke-sidecar` puis `cargo clippy --locked -- -D warnings` + `cargo fmt --check` sur `src-tauri/` (`just audit` n'y bloque pas) (clippy subsume `cargo check` ; sans le binaire du sidecar en place, la validation d'`externalBin` fait échouer la compilation avant même `cargo check`)
+- [ ] CI verte sur la PR `develop → main` (état combiné de `develop`) : Ruff + Mypy strict + pytest sur `sidecar/`, lint + typecheck + Vitest sur `src/`, `just build-sidecar` et `just smoke-sidecar` puis `cargo clippy --locked -- -D warnings` + `cargo fmt --check` sur `src-tauri/` (`just audit` n'y bloque pas) (clippy subsume `cargo check` ; sans le binaire du sidecar en place, la validation d'`externalBin` fait échouer la compilation avant même `cargo check`)
 - [ ] Plancher de coverage 80 % tenu sur `sidecar/` et `src/` (cf. [ARCHITECTURE.md § Coverage](ARCHITECTURE.md#coverage))
 - [ ] Lock files à jour et commités (`pnpm-lock.yaml`, `uv.lock`, `Cargo.lock`)
 
@@ -102,9 +103,9 @@ Quatre fichiers portent un numéro de version, pour une seule vérité :
 - [ ] `just audit` lu : chaque vulnérabilité remontée est corrigée, ou constatée sans correctif disponible (cf. § Dépendances)
 - [ ] **Sauvegarde de la clé privée updater revérifiée** : l'entrée de la clé et celle de son mot de passe sont présentes dans le gestionnaire de mots de passe et correspondent à la clé en service. Sa perte est le seul incident sans procédure de retour (cf. § Backup & Recovery)
 - [ ] **`DEMO_IMAGE` vaut `latest` dans Dokploy** (onglet Environment du compose de la démo) : laissée épinglée après un retour arrière, elle redéploierait l'ancienne version à ce tag, sans alerte (cf. § Rollback)
-- [ ] Merge validé (`develop → main` pour un lot de features, ou `hotfix/* → main` pour un correctif urgent)
+- [ ] Merge validé (`develop → main` pour un lot de features, ou `hotfix/<slug> → main` pour un correctif urgent)
 - [ ] PR release-please relue : CHANGELOG lisible et bump cohérent avec la grille de la § Versioning
-- [ ] PR de release : `sidecar/uv.lock` et `src-tauri/Cargo.lock` y portent la nouvelle version (cf. § Propagation de la version), et sa CI part sans approbation. Des runs « en attente d'approbation » signalent un retour au `GITHUB_TOKEN` : vérifier l'`id: app-token` du workflow (cf. § Pipelines)
+- [ ] PR de release : `sidecar/uv.lock` et `src-tauri/Cargo.lock` y portent la nouvelle version (cf. § Propagation de la version), et sa CI (`release-files`) part sans approbation. Des runs « en attente d'approbation » signalent un retour au `GITHUB_TOKEN` : vérifier l'`id: app-token` du workflow (cf. § Pipelines)
 - [ ] Merge de la PR → tag `vX.Y.Z` auto-créé, job de build **vert** (PyInstaller + `just smoke-sidecar` + `tauri build` + signature)
 - [ ] **Job `demo` vert**, puis démo redéployée : la version affichée dans les Réglages de la démo égale le tag ; le parcours joué par `/verify` ne produit aucune violation CSP ni requête hors origine. Un échec du job ne touche pas l'installeur, déjà publié : relancer par « Re-run job » (cf. § Pipelines)
 - [ ] **Source maps rattachées à la bonne release Sentry** : les jobs `sentry-release` et `build` tournent en parallèle, volontairement (coupler la distribution à l'observabilité ferait perdre l'installeur sur un incident Sentry), `sentry-cli sourcemaps upload --release` créant la release si elle manque. Un upload en échec ne bloque pas le build (`::warning::` dans le log du job `build`) : le lire. Symptôme d'une régression : une release Sentry sans artefact et toute stack Angular minifiée, à corriger par `sentry-cli releases new` en tête du script `sourcemaps`
@@ -114,9 +115,9 @@ Quatre fichiers portent un numéro de version, pour une seule vérité :
 - [ ] Un run réel de bout en bout : playlist → arbitrage → écriture → rapport
 - [ ] Back-merge `main → develop` (fait redescendre le bump de version + le CHANGELOG)
 
-> **Politique de tagging** : les tags sont créés par release-please au merge de la PR de release, jamais à la main, et **le tag est ce qui construit et publie**. Les merges `feature/* → develop` et `develop → main` ne produisent aucun artefact.
+> **Politique de tagging** : les tags sont créés par release-please au merge de la PR de release, jamais à la main : **le tag est ce qui construit et publie**. Les merges `<type>/<slug> → develop` et `develop → main` ne produisent aucun artefact.
 
-> ⚠️ Le tag **précède** la validation. Il atteste qu'une version est *publiée*, pas qu'elle est *bonne*. Smoke test rouge → `hotfix/*` puis nouveau tag `PATCH`, jamais de suppression du tag fautif (cf. § Rollback).
+> ⚠️ Le tag **précède** la validation. Il atteste qu'une version est *publiée*, pas qu'elle est *bonne*. Smoke test rouge → `hotfix/<slug>` puis nouveau tag `PATCH`, jamais de suppression du tag fautif (cf. § Rollback).
 
 > **Garder l'installeur N-1 sous la main.** Le smoke test de mise à jour est le seul qui exerce la chaîne signature + `latest.json` + updater, et il exige une installation en version antérieure. Sans installeur précédent conservé, ce test devient impossible à rejouer.
 
@@ -200,7 +201,7 @@ Deux états de l'application, pas des branches ni des serveurs, plus la démo we
 
 | Env | Accès | Branch | Sidecar | Auto-publication |
 |-----|-------|--------|---------|------------------|
-| Développement | `tauri dev` en local | `develop`, `feature/*` | Binaire de `just build-sidecar`, exigé dès la compilation | Non |
+| Développement | `tauri dev` en local | `develop`, `<type>/<slug>` | Binaire de `just build-sidecar`, exigé dès la compilation | Non |
 | Distribution | Installeur GitHub Releases | `main` (tags uniquement) | Binaire PyInstaller empaqueté, signature de l'updater en CI | Oui, au tag (cf. § Pipelines) |
 | Démo web | `https://demo-techno-tagger.thibaud-geisler.com` | `main` (tags uniquement ; Dokploy relit `demo/compose.yaml` sur `main` à chaque redéploiement) | Aucun : image statique, le métier est rejoué depuis un scénario enregistré | Oui, au tag (job `demo`, cf. § Pipelines) |
 
@@ -212,20 +213,20 @@ Pas de staging : sans serveur ni base, il n'y a rien à déployer entre les deux
 
 Deux mondes distincts, à ne pas confondre.
 
-**Au build (CI)** : secrets GitHub Actions, injectés au moment du `tauri build`, jamais commités.
+**Au build (CI)** : secrets et variables GitHub Actions, injectés au moment du `tauri build`. Seuls les secrets sont à ne jamais commiter.
 
 ```bash
 # Secrets GitHub Actions (Settings → Secrets and variables → Actions)
 TAURI_SIGNING_PRIVATE_KEY=<clé privée minisign de l'updater, contenu ou chemin>
 TAURI_SIGNING_PRIVATE_KEY_PASSWORD=<mot de passe de la clé ci-dessus>
-SENTRY_DSN_SIDECAR=<DSN du projet Sentry Python `techno-tagger-sidecar`, région EU ; compilé dans le binaire du sidecar>
-SENTRY_DSN_UI=<DSN du projet Sentry JavaScript `techno-tagger-ui`, région EU ; compilé dans le bundle Angular>
 PRIMENG_LICENSE_KEY=<clé Community License, providePrimeNG({ license })>
 SENTRY_AUTH_TOKEN=<Organization Auth Token, scope org:ci non modifiable, upload des source maps de la webview et création de la release Sentry au tag>
 GITHUB_TOKEN=<fourni par Actions, publication de la Release et de l'image de la démo sur GHCR>
 RELEASE_APP_PRIVATE_KEY=<clé de la GitHub App de release, contenu intégral du fichier téléchargé ; frappe le token de release-please>
-# Variable Actions (non secrète), au même endroit que les secrets
+# Variables Actions (non secrètes, onglet Variables au même endroit que les secrets)
 RELEASE_APP_CLIENT_ID=<Client ID de la GitHub App de release>
+SENTRY_DSN_SIDECAR=<DSN du projet Sentry Python `techno-tagger-sidecar`, région EU ; compilé dans le binaire du sidecar>
+SENTRY_DSN_UI=<DSN du projet Sentry JavaScript `techno-tagger-ui`, région EU ; compilé dans le bundle Angular>
 DOKPLOY_URL=<origine du tableau de bord Dokploy, sans slash final ; job `demo`>
 DOKPLOY_TOKEN=<clé d'API Dokploy, actif à pouvoir de déploiement ; job `demo`>
 DOKPLOY_COMPOSE_ID=<identifiant du compose de la démo dans Dokploy ; job `demo`>
@@ -244,7 +245,7 @@ DEMO_IMAGE=<image publiée par le job `demo`, ghcr.io/<owner>/techno-tagger-demo
 | Clé API techno-scraper | Trousseau de l'OS via keyring (Credential Manager Windows) | Chiffré par l'OS, jamais exposé au JavaScript de la webview ([ADR-012](adrs/012-securite-cle-api-keyring.md)) |
 | Mode copie / déplacement, signal sonore, langue, dernière destination, seuils de matching | Store Tauri (fichier local) | Réglages non sensibles. L'URL de l'API n'en fait plus partie : constante du sidecar depuis le 2026-09-19 |
 
-Lancé depuis les sources, le sidecar ne lit **aucun** DSN : `core/build_info.py` le fixe vide hors packaging, SDK inerte ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)). Le DSN n'entre que dans le binaire, gravé par `build.py` depuis `SENTRY_DSN_SIDECAR` : `.env` local (jamais commité) sur `just build-sidecar`, secrets Actions en CI. Tester Sentry demande un binaire (cf. § Observabilité > Vérifier la remontée depuis l'application installée).
+Lancé depuis les sources, le sidecar ne lit **aucun** DSN : `core/build_info.py` le fixe vide hors packaging, SDK inerte ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)). Le DSN n'entre que dans le binaire, gravé par `build.py` depuis `SENTRY_DSN_SIDECAR` : `.env` local (jamais commité) sur `just build-sidecar`, variables Actions en CI. Tester Sentry demande un binaire (cf. § Observabilité > Vérifier la remontée depuis l'application installée).
 
 ```bash
 # Runtime, diagnostic uniquement (cf. § Observabilité > Vérifier la remontée depuis l'application installée)
@@ -274,8 +275,10 @@ TECHNO_TAGGER_SENTRY_SELFTEST=<seule variable de configuration lue à l'exécuti
 
 | Trigger | Étapes | Cible |
 |---------|--------|-------|
-| Push `main`, PR vers `main` ou `develop`. Doc seule (`**/*.md`, `docs/**`, `.claude/**`) : les trois zones et `demo-image` sont sautées et le check `ci`, exigé par le ruleset, passe quand même | Ruff (check + format) + Mypy strict + pytest (`sidecar/`), ESLint + Prettier + `actionlint` + zizmor + typecheck + build Angular puis `just build-demo` + Vitest (`src/`), `just build-sidecar` + `just smoke-sidecar` (lance le binaire figé, exige la réponse `version` égale à celle de `package.json`) puis `cargo clippy --locked -- -D warnings` + `cargo fmt --check` (`src-tauri/`), plancher de coverage sur `sidecar/` et `src/`, `just audit-*` non bloquants (cf. § Dépendances) | Gate qualité |
-| Job `demo-image` de la même CI, mêmes déclencheurs, sauté sur Markdown seul | Image de la démo construite **sans la pousser** (clé PrimeNG vide), lancée sous les contraintes du compose (lecture seule, `--cap-drop ALL`, `no-new-privileges`, limites de pids, de mémoire et de CPU), puis sondée : `/healthz` à `200` ; sur `/`, `/settings`, `/demo/scenario.json` et une URL inexistante à extension, la CSP et `X-Robots-Tag` lus depuis `demo/headers.conf` ; `Cache-Control: no-cache` sur le scénario ; `<app-root` dans `/settings` ; process non root. Inclus dans l'agrégateur `ci` | Gate qualité |
+| PR vers `main` ou `develop` (la PR `develop → main` teste l'état combiné de `develop`). Doc seule (`**/*.md`, `docs/**`) : les trois zones et `demo-image` sont sautées et le check `ci`, exigé par le ruleset, passe quand même | Ruff (check + format) + Mypy strict + pytest (`sidecar/`), ESLint + Prettier + `actionlint` + zizmor + typecheck + build Angular puis `just build-demo` + Vitest (`src/`), `just build-sidecar` + `just smoke-sidecar` (lance le binaire figé, exige la réponse `version` égale à celle de `package.json`) puis `cargo clippy --locked -- -D warnings` + `cargo fmt --check` (`src-tauri/`), plancher de coverage sur `sidecar/` et `src/`, `just audit-*` non bloquants (cf. § Dépendances) | Gate qualité |
+| Job `demo-image` de la même CI, mêmes déclencheurs, sauté comme les trois zones | Image de la démo construite **sans la pousser** (clé PrimeNG vide), lancée sous les contraintes du compose (lecture seule, `--cap-drop ALL`, `no-new-privileges`, limites de pids, de mémoire et de CPU), puis sondée : `/healthz` à `200` ; sur `/`, `/settings`, `/demo/scenario.json` et une URL inexistante à extension, la CSP et `X-Robots-Tag` lus depuis `demo/headers.conf` ; `Cache-Control: no-cache` sur le scénario ; `<app-root` dans `/settings` ; process non root. Inclus dans l'agrégateur `ci` | Gate qualité |
+| PR `release-please--*` (CI) | Trois zones et `demo-image` sautées (versions seulement) ; job `release-files` : chaque fichier d'`extra-files` de `release-please-config.json` doit figurer dans la PR | Gate de la PR de release |
+| Push `main` (CI) | Trois zones et `demo-image` sautées (arbre déjà testé par sa PR) ; jobs `caches-windows` et `caches-linux` : installation des dépendances verrouillées seule, pour garnir les caches que les PR lisent | Caches |
 | Push `main`, `workflow_dispatch` | release-please ouvre / met à jour la PR de release (CHANGELOG + bump des fichiers de version et des deux lockfiles, cf. § Propagation de la version). **Aucun build.** | - |
 | Merge PR release-please | Tag `vX.Y.Z`, puis **dans le même workflow** : build PyInstaller Windows → copie du binaire en `src-tauri/binaries/` avec son suffixe target-triple → `just smoke-sidecar` → `tauri build` → signature du bundle → publication de l'installeur et de `latest.json` sur la Release → URL de `latest.json` remplacées par les liens sous le tag → garde → publication de la Release (créée en draft) | GitHub Releases |
 | Merge PR release-please | Job `sentry-release`, en parallèle du build : release `techno-tagger@X.Y.Z` créée dans les deux projets Sentry, `set_commits: auto` | Sentry |
@@ -301,14 +304,14 @@ Il n'y a **rien à faire redescendre côté application** : aucun serveur ne la 
 
 **Procédure**, pour une Release publiée :
 1. **Dépublier la Release fautive** (la repasser en draft) pour que `latest.json` cesse d'être servi. Les installations non encore mises à jour arrêtent immédiatement de la voir ; celles qui l'ont déjà prise ne reviennent pas en arrière pour autant. Le tag Git, lui, reste : il ne disparaît pas quand la Release repasse en brouillon.
-2. `hotfix/*` depuis `main` → PR titrée `fix:` → merge → PR release-please → **nouveau tag `PATCH`**. Jamais de suppression du tag fautif, qui fausserait le CHANGELOG sans rien corriger chez personne.
+2. `hotfix/<slug>` depuis `main` (revert d'un changement livré compris : jamais de commit direct sur `main`) → PR titrée `fix:` → merge → PR release-please → **nouveau tag `PATCH`**. Jamais de suppression du tag fautif, qui fausserait le CHANGELOG sans rien corriger chez personne.
 3. Vérifier la nouvelle Release : installeur + `latest.json` présents, smoke test d'installation et de mise à jour.
 4. **Prévenir les utilisateurs à la main** si la version fautive a pu être installée. C'est le seul canal disponible : aucun mécanisme ne permet de forcer une mise à jour ni de savoir qui tourne sur quelle version.
 
 **Démo web** : un vrai retour arrière est possible, sans rebuild ni commit.
 1. Dans Dokploy, onglet Environment du compose de la démo, poser `DEMO_IMAGE` sur la version précédente (`…-demo:X.Y.Z`, `ghcr.io/<owner>/techno-tagger-demo`).
 2. **Redeploy** : immédiat, l'image `X.Y.Z` existe déjà sur GHCR.
-3. Publier le correctif (`hotfix/*`, nouveau tag `PATCH`), puis **remettre `DEMO_IMAGE` sur `latest`**.
+3. Publier le correctif (`hotfix/<slug>`, nouveau tag `PATCH`), puis **remettre `DEMO_IMAGE` sur `latest`**.
 
 > ⚠️ Tant que `DEMO_IMAGE` reste épinglée, la release suivante redéploie la vieille version, sans alerte. C'est pourquoi la Checklist Release vérifie qu'elle vaut `latest` avant le tag.
 
@@ -427,9 +430,7 @@ Items one-shot après la première Release publiée, nécessitant qu'elle soit a
 
 **Dependabot** : hors de sa portée, `devEngines.runtime` (ligne ci-dessus), les images de runner, le script actionlint de `ci.yml`, la version de zizmor et le `minimum-version` du Justfile. Les crates Tauri (`cargo`) et leurs paquets `@tauri-apps` (`npm`) montent par deux PR distinctes alors que la CI ne lance jamais `tauri build` : `test_the_tauri_crates_and_their_npm_packages_are_aligned` (`sidecar/tests/unit/test_main.py`) fait échouer la CI tant qu'un des deux côtés est en retard.
 
-> ⚠️ **Les alertes de sécurité npm de GitHub ne sont pas fiables sur ce dépôt.** Le pin `devEngines.packageManager` (retenu le 2026-10-15, même schéma que les autres projets) donne un `pnpm-lock.yaml` à deux documents, dont le graphe de dépendances ne lit que le premier : zéro dépendance rapportée, alertes refermées sans rien afficher, PR de bump intactes ([dependabot-core#15904](https://github.com/dependabot/dependabot-core/issues/15904), ouverte). La veille CVE npm passe par `just audit-ui` en CI, non bloquant : **lire son résultat à chaque release** (Checklist Release). Détail dans [VERSIONS.md § Dependabot](VERSIONS.md#6-dependabot).
-
-> ⚠️ **Une PR de mise à jour peut faire échouer `pnpm install --frozen-lockfile`** si le lockfile régénéré pointe une transitive publiée dans les dernières 24 heures, `minimumReleaseAge` de pnpm la rejetant (`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`). Dependabot régénère le lockfile via la CLI pnpm elle-même, qui applique alors son propre `minimumReleaseAge` : rien à aligner côté configuration du bot. Aucun `minimumReleaseAgeExclude` n'est posé dans `pnpm-workspace.yaml` : c'est le recours pour un paquet qui se republie sans cesse.
+> ⚠️ **Une PR de mise à jour peut faire échouer `pnpm install --frozen-lockfile`** si le lockfile régénéré pointe une transitive publiée dans la fenêtre du `minimumReleaseAge` de `pnpm-workspace.yaml`, pnpm la rejetant (`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`). Dependabot régénère le lockfile via la CLI pnpm elle-même, qui applique alors son propre `minimumReleaseAge` : rien à aligner côté configuration du bot. Aucun `minimumReleaseAgeExclude` n'est posé dans `pnpm-workspace.yaml` : c'est le recours pour un paquet qui se republie sans cesse.
 
 > ✅ **Toute mise à jour touchant le packaging se valide par un build complet**, pas par une CI verte : c'est `tauri build` et l'installeur qui cassent, pas les tests unitaires.
 > ❌ **Ne jamais bumper Tauri et le runtime Python dans la même PR** : les deux touchent l'empaquetage, un échec de build ne dirait plus lequel accuser.
@@ -460,7 +461,7 @@ Surface d'attaque de l'application volontairement minimale : **aucun port en éc
 | Secret | Stockage | Accès | Conséquence en cas de perte |
 |--------|----------|-------|------------------------------|
 | `TAURI_SIGNING_PRIVATE_KEY` (+ password) | Secrets GitHub Actions **et** gestionnaire de mots de passe | Injecté au build, jamais logué | 🔴 **Plus aucune mise à jour possible sur les installations existantes** |
-| `SENTRY_DSN_SIDECAR` / `SENTRY_DSN_UI` | Secrets GitHub Actions | Compilés au build, init des deux SDK (deux projets Sentry, cf. § Observabilité) | Régénérables depuis Sentry |
+| `SENTRY_DSN_SIDECAR` / `SENTRY_DSN_UI` | Variables GitHub Actions (valeur publique, pas un secret) | Compilés au build, init des deux SDK (deux projets Sentry, cf. § Observabilité) | Régénérables depuis Sentry |
 | `PRIMENG_LICENSE_KEY` | Secrets GitHub Actions | `providePrimeNG({ license })`, gravée dans le bundle par `--define` | Bandeau de licence chez les utilisateurs, renouvellement gratuit (échéance au § Rotation) |
 | `SENTRY_AUTH_TOKEN` | Secrets GitHub Actions | Upload des source maps de la webview par `pnpm build` et création de la release Sentry au tag, **Organization Auth Token**, scope `org:ci` imposé et non modifiable, jamais le token du CLI local | Régénérable côté Sentry, sans impact sur les binaires déjà distribués |
 | `DOKPLOY_URL` / `DOKPLOY_TOKEN` / `DOKPLOY_COMPOSE_ID` | Secrets GitHub Actions | Job `demo`, passés par `env:` au seul step de redéploiement. **La clé d'API est un actif à pouvoir de déploiement**, exposé à toute modification de workflow qui atteint `main`. Portée : tout le serveur, la clé portant les droits du compte qui la crée (relevé le 2026-10-26) | Régénérable côté Dokploy. Sans elle, la démo cesse de se mettre à jour, l'installeur n'est pas touché |
@@ -489,7 +490,7 @@ Une clé distincte par personne, jamais compilée dans le binaire ([ADR-012](adr
 | Secret | Fréquence | Procédure |
 |--------|-----------|-----------|
 | Clé API d'un utilisateur | Sur suspicion de fuite, ou au départ de la personne | Générer, remplacer la valeur de sa variable `API_KEYS__USER_N`, redéployer l'API, transmettre la nouvelle clé, la personne la ressaisit dans les Settings |
-| `SENTRY_DSN_SIDECAR` / `SENTRY_DSN_UI` | Sur suspicion de fuite | Régénérer côté Sentry, mettre à jour le secret GitHub, **publier une nouvelle version** : le DSN est compilé, les installations existantes gardent l'ancien jusqu'à leur mise à jour |
+| `SENTRY_DSN_SIDECAR` / `SENTRY_DSN_UI` | Sur suspicion de fuite | Régénérer côté Sentry, mettre à jour la variable GitHub, **publier une nouvelle version** : le DSN est compilé, les installations existantes gardent l'ancien jusqu'à leur mise à jour |
 | `PRIMENG_LICENSE_KEY` | Annuelle, **valide jusqu'au 2027-08-30** | Émise le 2026-08-30, tier Community, 4 sièges. Grâce de 30 jours au-delà, soit jusqu'au 2027-09-29. Renouvellement gratuit par reconfirmation d'éligibilité sur [primeui.dev/licenses/community](https://primeui.dev/licenses/community), puis mise à jour du secret. **Effectif à la prochaine release seulement** : une version déjà distribuée garde la clé expirée et affiche la notice |
 | `SENTRY_AUTH_TOKEN` | Sur suspicion de fuite | Régénérer côté Sentry, mettre à jour le secret. Effet immédiat, ce token n'est jamais compilé dans un binaire |
 | `DOKPLOY_TOKEN` (clé d'API Dokploy) | Au moins une fois par an (première échéance : 2027-10-26) ; à tout soupçon de fuite | **Révoquer côté Dokploy d'abord**, puis générer la nouvelle clé et remplacer le secret GitHub. Effet immédiat, la clé n'est jamais compilée dans un binaire |
@@ -524,9 +525,9 @@ Le redéploiement de la CI relance le compose cloné au dernier Deploy, sans rel
 
 | Outil | Scope | Fréquence | Config |
 |-------|-------|-----------|--------|
-| Dependabot | `npm`, `uv`, `cargo`, `github-actions`, `docker` | Mensuelle, sécurité à l'alerte | PRs de version vers `develop` ; PRs de sécurité vers `main`, retitrées `fix(deps):` pour livrer |
+| Dependabot | `npm`, `uv`, `cargo`, `github-actions`, `docker` | Mensuelle, sécurité à l'alerte | PRs de version vers `develop` ; PRs de sécurité vers `main`, retitrées `fix(deps):` avant le merge quand le correctif se livre ; Dependabot reste en `chore(deps)`, une montée à livrer s'écrit `fix(deps)` |
 | CI | Toutes les PRs Dependabot | À chaque PR | Même gate qualité que les PRs humaines |
-| `just audit` | `pnpm audit --audit-level=high` sur `src/`, `uv audit` sur `sidecar/` | À chaque run CI (`audit-ui`, `audit-sidecar`), et en local avant chaque release | **Non bloquant** en CI, une CVE publiée en amont ne doit pas figer une PR sans rapport ; la Checklist Release oblige à lire le résultat. `src-tauri/` non couvert, `cargo audit` exigerait une installation à part |
+| `just audit` | `pnpm audit --audit-level=high` sur `src/`, `uv audit` sur `sidecar/` | À chaque PR de code (`audit-ui`, `audit-sidecar`), et en local avant chaque release | **Non bloquant** en CI, une CVE publiée en amont ne doit pas figer une PR sans rapport ; la Checklist Release oblige à lire le résultat. `src-tauri/` non couvert, `cargo audit` exigerait une installation à part |
 
 ---
 
@@ -717,7 +718,7 @@ Aucune base de données, et le code est déjà sauvegardé par GitHub. Trois act
 |-----------|-----------|-----------|--------------|
 | **Clé privée updater + son mot de passe** | À la génération, revérifié avant chaque release | Permanente | Gestionnaire de mots de passe (une entrée pour la clé, une pour son mot de passe) |
 | **Variables `API_KEYS__USER_N` (`USER_N` → personne → clé)** | À chaque ajout ou révocation d'utilisateur | Permanente | Gestionnaire de mots de passe |
-| Secrets GitHub Actions (DSN, licence PrimeNG) | Sur changement | Permanente | Gestionnaire de mots de passe, régénérables par ailleurs |
+| Secrets GitHub Actions (licence PrimeNG) | Sur changement | Permanente | Gestionnaire de mots de passe, régénérables par ailleurs |
 | Code, historique, CHANGELOG | Continu | Permanente | GitHub (dépôt public) |
 | Installeurs publiés + `latest.json` | Au tag | Permanente | GitHub Releases |
 | Image de la démo | Au tag | Une image `X.Y.Z` par release, `latest` écrasée | GHCR : **rien à sauvegarder**, l'image se reconstruit depuis le tag. La configuration de Dokploy se refait par la § Mise en place de la démo |

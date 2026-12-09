@@ -32,7 +32,7 @@ paths:
 - Angular 22.1 : dans un git worktree, un chemin de cache relatif se résout depuis la racine du dépôt principal, donc `.angular/cache` est partagé entre worktrees
 - Les suffixes de fichiers générés, supprimés en Angular 20, sont restaurés par le bloc `schematics` d'`angular.json` : `ng g c user` produit `user.component.ts` et `UserComponent`
 - Tauri ne pose aucun nonce ni hash CSP sur les styles d'un build Angular : garder le critical CSS désactivé (`optimization.styles.inlineCritical: false`), dont l'`onload=` serait bloqué
-- `devEngines.packageManager` est la seule source de la version de pnpm (cf. `pnpm/workspace.md`) : ne pas ajouter `packageManager` en plus, ni Corepack
+- `devEngines.packageManager` est la seule source de la version de pnpm (cf. `docs/VERSIONS.md`) : ne pas ajouter `packageManager` en plus, ni Corepack
 
 ## Exemples
 ```typescript

@@ -12,51 +12,7 @@ import { CloseGuard } from "../../../core/platform/close-guard.service"
 @Component({
   selector: "app-close-confirmation",
   imports: [Dialog, ButtonDirective, TranslatePipe],
-  template: `
-    <!-- Mesuree sur le titre et les deux boutons en francais. -->
-    <p-dialog
-      [visible]="request() !== null"
-      (visibleChange)="onVisibleChange($event)"
-      [modal]="true"
-      [draggable]="false"
-      [resizable]="false"
-      [closeOnEscape]="true"
-      [focusOnShow]="false"
-      styleClass="w-128"
-      [closeAriaLabel]="'app.close.stay' | translate"
-    >
-      <ng-template #header let-ariaLabelledBy="ariaLabelledBy">
-        <h3 class="text-lg font-semibold" [id]="ariaLabelledBy">
-          {{ (blocked() ? "app.close.blockedTitle" : "app.close.title") | translate }}
-        </h3>
-      </ng-template>
-
-      <ul class="flex flex-col gap-2 text-sm whitespace-pre-line text-muted-color">
-        @for (work of request() ?? []; track work) {
-          <li>{{ "app.close." + work | translate }}</li>
-        }
-      </ul>
-
-      <ng-template #footer>
-        @if (!blocked()) {
-          <button
-            pButton
-            type="button"
-            size="small"
-            [outlined]="true"
-            severity="secondary"
-            data-action="leave"
-            (click)="leave()"
-          >
-            {{ "app.close.leave" | translate }}
-          </button>
-        }
-        <button #stay pButton type="button" size="small" data-action="stay" (click)="stayOpen()">
-          {{ "app.close.stay" | translate }}
-        </button>
-      </ng-template>
-    </p-dialog>
-  `,
+  templateUrl: "./close-confirmation.component.html",
 })
 export class CloseConfirmationComponent {
   private readonly guard = inject(CloseGuard)

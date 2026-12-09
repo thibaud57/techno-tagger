@@ -22,6 +22,9 @@ build-backend = "uv_build"
 [tool.uv]
 package = true
 required-version = ">=0.13,<0.14"
+# Délai avant d'adopter une version publiée : une version piégée se retire du registre le plus
+# souvent dans la semaine (même durée que le cooldown de Dependabot)
+exclude-newer = "7 days"
 
 [tool.ruff]
 line-length = 100
@@ -143,16 +146,15 @@ asyncio_default_fixture_loop_scope = "function"
 filterwarnings = ["error"]
 # Un xfail qui passe est une correction non consignee : il doit echouer
 xfail_strict = true
-# Le seuil de couverture est bloquant dans `just test` et non ici : sur un run
-# cible, la couverture globale est basse et l'habitude deviendrait de passer --no-cov
+# Mesure, seuil et workers dans `just test-sidecar` : un run ciblé ne les paie pas
 addopts = [
-    "--cov=tagger",
     "--strict-markers",
     "--strict-config",
     "--import-mode=importlib",  # pas de bricolage sys.path, le packaging uv suffit
 ]
 
 [tool.coverage.run]
+source = ["tagger"]
 # Une branche non prise compte comme couverte en mode ligne, pas ici.
 branch = true
 relative_files = true
@@ -180,5 +182,6 @@ dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.4.1",
     "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.8.0",
     "ruff>=0.17.4",
 ]

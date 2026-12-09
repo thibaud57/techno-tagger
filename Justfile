@@ -5,25 +5,32 @@ set default-list
 set ignore-comments
 # bash sur tous les OS (Git Bash sous Windows) : set windows-shell est deprecie depuis just 1.56
 set shell := ["bash", "-cu"]
+set script-interpreter := ["bash", "-eu"]
 
+# Defaut aligne sur devUrl de tauri.conf.json : `just dev` ne lit pas UI_PORT, c'est tauri dev qui lance son propre serveur
+UI_PORT := env("UI_PORT", "4200")
+DEMO_PORT := env("DEMO_PORT", "4200")
+DEV_DIR := env("TMPDIR", "/tmp") / "just-dev" / file_name(justfile_directory()) + "-" + sha256(justfile_directory())
 ZIZMOR_VERSION := "1.32.0"
+# Jamais `auto` : dans un container sans limite CPU, il compte les coeurs de l'hote
+TEST_WORKERS := env("TEST_WORKERS", "2")
 
 # ── Dev ───────────────────────────────────────────────────────────────────────
 
-# Lancer l'application complete (Angular + fenetre Tauri)
+# Lancer l'application complete (Angular + fenetre Tauri), au premier plan
 [group('dev')]
 dev:
     pnpm exec tauri dev
 
-# Lancer la webview Angular seule, dans le navigateur
+# Demarrer la webview Angular seule en fond : rend la main quand elle repond
 [group('dev')]
-dev-ui:
-    pnpm start
+dev-ui: stop-ui
+    just _start ui {{ UI_PORT }} . pnpm start --port {{ UI_PORT }}
 
-# Lancer la demo web dans le navigateur, sans Tauri ni sidecar
+# Demarrer la demo web en fond, sans Tauri ni sidecar : rend la main quand elle repond
 [group('dev')]
-dev-demo:
-    pnpm start:demo
+dev-demo: stop-demo
+    just _start demo {{ DEMO_PORT }} . pnpm start:demo --port {{ DEMO_PORT }}
 
 # Lancer le sidecar en CLI, pour tester le protocole sans interface
 [group('dev')]
@@ -43,11 +50,13 @@ demo *args:
 record-demo:
     uv run python record_demo.py
 
-# Arreter le dev server Angular (port 4200, aligne sur devUrl de tauri.conf.json)
+# Arreter la webview Angular lancee par dev-ui
 [group('dev')]
-stop-ui:
-    # `//` : depuis Git Bash, MSYS convertirait `/PID` en chemin Windows
-    -netstat -ano | awk '/:4200 .*LISTENING/ {print $NF}' | sort -u | xargs -r -I{} taskkill //PID {} //T //F
+stop-ui: (_stop "ui" UI_PORT)
+
+# Arreter la demo web lancee par dev-demo
+[group('dev')]
+stop-demo: (_stop "demo" DEMO_PORT)
 
 # Arreter la fenetre Tauri et le sidecar qu'elle a spawn
 [group('dev')]
@@ -57,7 +66,86 @@ stop-app:
 
 # Tout arreter
 [group('dev')]
-stop: stop-ui stop-app
+stop: stop-ui stop-demo stop-app
+
+# Dernieres lignes des logs de la webview et de la demo (`-f` pour suivre)
+[group('dev')]
+[positional-arguments]
+logs *ARGS:
+    tail -n 200 "$@" "{{ DEV_DIR }}"/*.log
+
+# Lance une commande détachée et rend la main quand son port répond (`-` : process sans port, prêt s'il tient 3 s)
+[positional-arguments]
+[private]
+[script]
+_start name port dir +command:
+    name=$1 port=$2
+    log="{{ DEV_DIR }}/$name.log"
+    launcher="{{ DEV_DIR }}/$name.sh"
+    listening() { (exec 3<>"/dev/tcp/localhost/$port") 2>/dev/null; }
+    if [ "$port" != - ]; then
+        for _ in 1 2 3 4 5; do listening || break; sleep 1; done
+        if listening; then echo "port $port tenu par un autre process" >&2; exit 1; fi
+    fi
+    mkdir -p "{{ DEV_DIR }}"
+    { printf 'cd %q\nexec > %q 2>&1 < /dev/null\nexec' "$PWD/$3" "$log"; printf ' %q' "${@:4}"; echo; } > "$launcher"
+    # Pid et date de démarrage, que `_stop` compare pour ne jamais tuer un pid réattribué
+    if [ "{{ os_family() }}" = windows ]; then
+        # Start-Process : lancé par bash, le process garderait ouverte la sortie de `just` et bloquerait l'appelant qui la lit
+        identity=$(powershell -NoProfile -Command "\$p = Start-Process -WindowStyle Hidden -PassThru -FilePath '$(cygpath -w "$BASH")' -ArgumentList '\"$(cygpath -m "$launcher")\"'; \"\$(\$p.Id) \$(\$p.StartTime.Ticks)\"")
+        identity=${identity%$'\r'}
+        pid=${identity% *}
+        alive() { tasklist //FI "PID eq $pid" //NH | grep -q "$pid"; }
+        log=$(cygpath -m "$log")
+    else
+        setsid bash "$launcher" > /dev/null 2>&1 < /dev/null &
+        pid=$!
+        identity="$pid $(sed 's/.*) //' "/proc/$pid/stat" | cut -d' ' -f20)"
+        alive() { kill -0 "$pid" 2>/dev/null; }
+    fi
+    echo "$identity" > "{{ DEV_DIR }}/$name.pid"
+    for _ in $(seq 1 120); do
+        if [ "$port" = - ]; then sleep 3; fi
+        if ! alive; then echo "$name arrêté au démarrage :" >&2; tail -n 20 "$log" >&2; exit 1; fi
+        if [ "$port" = - ]; then echo "$name démarré, log : $log"; exit 0; fi
+        if listening; then echo "$name prêt sur le port $port, log : $log"; exit 0; fi
+        sleep 1
+    done
+    echo "$name muet après 120 s :" >&2
+    tail -n 20 "$log" >&2
+    just _stop "$name" "$port"
+    exit 1
+
+# Arrête le serveur qui tient le port, ou le process sans port lancé par `_start`
+[private]
+[script]
+[windows]
+_stop name port:
+    # `//` : depuis Git Bash, MSYS convertirait `/PID` en chemin Windows
+    if [ "{{ port }}" != - ]; then
+        netstat -ano | awk '/:{{ port }} .*LISTENING/ {print $NF}' | sort -u | xargs -r -I{} taskkill //PID {} //T //F || true
+        exit 0
+    fi
+    file="{{ DEV_DIR }}/{{ name }}.pid"
+    [ -f "$file" ] || exit 0
+    read -r pid started < "$file"
+    rm -f "$file"
+    powershell -NoProfile -Command "\$p = Get-Process -Id $pid -ErrorAction SilentlyContinue; if (\$p -and \$p.StartTime.Ticks -eq $started) { taskkill /PID $pid /T /F | Out-Null }; exit 0"
+
+# Arrête le groupe de process lancé par `_start`, jamais celui d'un autre projet
+[linux]
+[private]
+[script]
+_stop name port:
+    file="{{ DEV_DIR }}/{{ name }}.pid"
+    [ -f "$file" ] || exit 0
+    read -r pid started < "$file"
+    rm -f "$file"
+    [ -r "/proc/$pid/stat" ] || exit 0
+    [ "$(sed 's/.*) //' "/proc/$pid/stat" | cut -d' ' -f20)" = "$started" ] || exit 0
+    kill -- "-$pid" 2>/dev/null || exit 0
+    for _ in $(seq 1 50); do kill -0 -- "-$pid" 2>/dev/null || exit 0; sleep 0.2; done
+    kill -9 -- "-$pid"
 
 # ── Quality ───────────────────────────────────────────────────────────────────
 
@@ -191,9 +279,9 @@ typecheck: typecheck-ui typecheck-sidecar
 [group('quality')]
 [working-directory('sidecar')]
 test-sidecar:
-    # Seuil porte ici et non dans addopts : sur un run cible, la couverture
-    # globale serait mecaniquement basse
-    uv run pytest --cov-fail-under=80
+    # loadfile : l'enregistrement de 40 s de test_demo_scenario.py reste sur un worker
+    # (loadgroup, plus fin, est inopérant avec xdist 3.8 : pytest-xdist#1386)
+    uv run pytest --cov --cov-fail-under=80 -n {{ TEST_WORKERS }} --dist loadfile
 
 # Tests de la webview, sans watch, plancher de couverture compris
 [group('quality')]
@@ -207,6 +295,16 @@ test-ui:
 [group('quality')]
 [parallel]
 test: test-sidecar test-ui
+
+# Un scenario de la recette /verify, sans appel a l'API de production (les window* lisent le manifeste de mise a jour sur GitHub), ex : just verify extraction
+[group('quality')]
+verify parcours *ARGS:
+    node .claude/skills/verify/scripts/{{ parcours }}.mjs {{ ARGS }}
+
+# Tous les scenarios de /verify a la suite : sidecar, fenetre, demo (aucun appel a l'API de production, la liste est dans run_all.mjs)
+[group('quality')]
+verify-all:
+    node .claude/skills/verify/scripts/run_all.mjs
 
 # ── Setup ─────────────────────────────────────────────────────────────────────
 

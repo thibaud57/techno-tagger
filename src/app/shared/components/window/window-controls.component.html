@@ -1,0 +1,42 @@
+<button
+  type="button"
+  [class]="control"
+  data-action="minimize"
+  [attr.aria-label]="'window.minimize' | translate"
+  [attr.title]="'window.minimize' | translate"
+  (click)="minimize()"
+>
+  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+    <path d="M0 5.5h10" stroke="currentColor" />
+  </svg>
+</button>
+<button
+  type="button"
+  [class]="control"
+  data-action="maximize"
+  [attr.aria-label]="(maximized() ? 'window.restore' : 'window.maximize') | translate"
+  [attr.title]="(maximized() ? 'window.restore' : 'window.maximize') | translate"
+  (click)="toggleMaximize()"
+>
+  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+    @if (maximized()) {
+      <path d="M2.5 2.5V.5h7v7h-2M.5 2.5h7v7h-7z" fill="none" stroke="currentColor" />
+    } @else {
+      <rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor" />
+    }
+  </svg>
+</button>
+<!-- Rouge de la croix de Windows, pris dans la palette d'Aura. Glyphes de 10px dessines ici :
+     ni le jeu d'IconComponent ni ses tailles (16, 20, 24) n'ont ceux de Windows. -->
+<button
+  type="button"
+  [class]="control + ' hover:bg-(--p-red-600) hover:text-surface-0'"
+  data-action="close"
+  [attr.aria-label]="'window.close' | translate"
+  [attr.title]="'window.close' | translate"
+  (click)="close()"
+>
+  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+    <path d="M.5.5l9 9M9.5.5l-9 9" stroke="currentColor" />
+  </svg>
+</button>
