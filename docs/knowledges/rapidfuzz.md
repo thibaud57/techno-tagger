@@ -1,8 +1,8 @@
 ---
 title: "RapidFuzz — Scoring de similarité des candidats"
-version: "3.14.6"
+version: "3.14.7"
 description: "Référence technique pour RapidFuzz : choix du scorer, processor explicite, seuils, extract/extractOne et différences de comportement avec fuzzywuzzy."
-date: "2026-08-29"
+date: "2026-12-10"
 keywords: ["rapidfuzz", "fuzzy-matching", "scoring", "fuzzywuzzy", "token-sort-ratio"]
 scope: ["docs"]
 technologies: ["Python", "PyInstaller"]

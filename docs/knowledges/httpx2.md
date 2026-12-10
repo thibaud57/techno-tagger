@@ -1,8 +1,8 @@
 ---
 title: "httpx2 — Client HTTP asynchrone du sidecar"
-version: "2.16.0"
+version: "2.17.1"
 description: "Référence technique pour httpx2 : clients partagés, timeouts, limits vs sémaphores, streaming des pochettes, gestion d'erreurs et stratégie de test sans mock mature."
-date: "2026-10-27"
+date: "2026-12-10"
 keywords: ["httpx2", "asyncio", "http", "timeout", "streaming", "mocktransport"]
 scope: ["docs"]
 technologies: ["Python", "PyInstaller", "pytest"]

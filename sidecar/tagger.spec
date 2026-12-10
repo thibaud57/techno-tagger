@@ -30,6 +30,10 @@ a = Analysis(
         # `tests`, pas `hook-dirs`, et hooks-contrib n'en fournit pas. L'analyse
         # statique prend l'extension C++, pas ses cibles SIMD (issue #391).
         *collect_submodules("rapidfuzz"),
+        # Integration par defaut de sentry-sdk 3.0 absente de la liste figee de
+        # `hook-sentry_sdk.py` (hooks-contrib 2026.10) : sans elle, `sentry_sdk.init()` leve
+        # ModuleNotFoundError dans le binaire fige, que seul un DSN non vide exerce.
+        "sentry_sdk.integrations.unraisablehook",
     ],
     hookspath=[],
     hooksconfig={},

@@ -1,8 +1,8 @@
 ---
 title: "angular-eslint — Lint du frontend"
-version: "22.6.0"
+version: "22.8.0"
 description: "Référence technique pour angular-eslint : flat config obligatoire, blocs TS et HTML, typed linting par projectService, règles Angular notables et cohabitation avec Prettier."
-date: "2026-10-27"
+date: "2026-12-10"
 keywords: ["angular-eslint", "eslint", "flat-config", "typed-linting", "a11y", "prettier"]
 scope: ["docs"]
 technologies: ["Angular", "TypeScript", "Prettier"]

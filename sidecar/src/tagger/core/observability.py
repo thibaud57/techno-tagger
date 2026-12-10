@@ -223,10 +223,10 @@ def init_sentry(dsn: str, release: str) -> None:
             dsn=dsn,
             release=release,
             environment=ENVIRONMENT,
-            # Chaque categorie fermee, `stack_frame_variables` compris : des que
-            # `data_collection` est pose, le SDK ne lit plus `include_local_variables`, collecte
-            # toute categorie omise et n'installe plus son `EventScrubber` (lu dans
-            # `data_collection.py`, `utils.py` et `client.py` de 2.71.0, le 2026-10-16) : aucune
+            # Chaque categorie fermee, `stack_frame_variables` compris : le SDK collecte toute
+            # categorie omise et n'a plus d'`EventScrubber` (`data_collection.py` de 3.0.2,
+            # lu le 2026-12-10, qui a retire `send_default_pii`, `include_local_variables` et
+            # `event_scrubber`) : aucune
             # donnee sensible dans `set_extra`, `set_context` ni `set_tag`. Les variables d'une
             # frame porteraient chemins, titres, voire la cle API. `frame_context_lines` garde
             # son defaut : des lignes de ce depot, public. Une categorie ajoutee par une montee
@@ -239,6 +239,7 @@ def init_sentry(dsn: str, release: str) -> None:
                 "url_query_params": {"mode": "off"},
                 "graphql": {"document": False, "variables": False},
                 "gen_ai": {"inputs": False, "outputs": False},
+                "mcp": {"inputs": False, "outputs": False},
                 "database_query_data": False,
                 "queues": False,
                 "stack_frame_variables": False,
@@ -250,7 +251,7 @@ def init_sentry(dsn: str, release: str) -> None:
             # et titres dans un event : breadcrumbs (INFO par defaut), events issus d'un
             # `logger.error` (ERROR par defaut) et logs SDK. Ce dernier est inerte sans
             # `enable_logs`, mais l'activer le rouvrirait.
-            integrations=[LoggingIntegration(level=None, event_level=None, sentry_logs_level=None)],
+            integrations=[LoggingIntegration(level=None, event_level=None, breadcrumb_level=None)],
             # Sonde des integrations framework toutes absentes d'ici : du temps au
             # demarrage et autant de modules embarques par le hook au build.
             auto_enabling_integrations=False,

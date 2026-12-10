@@ -6,22 +6,22 @@ authors = ["thibaud57"]
 license = "MIT"
 repository = "https://github.com/thibaud57/techno-tagger"
 edition = "2024"
-# MSRV des crates Tauri 2.12, pas de notre code
-rust-version = "1.90"
+# MSRV des crates Tauri, pas de notre code
+rust-version = "1.94"
 
 [lib]
 name = "techno_tagger_lib"
 crate-type = ["rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2.7.4", features = [] }
+tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
 # protocol-asset : exige des que app.security.assetProtocol est actif
-tauri = { version = "2.12.5", features = ["protocol-asset"] }
+tauri = { version = "2.13.0", features = ["protocol-asset"] }
 tauri-plugin-single-instance = "2.5.5"
 tauri-plugin-shell = "2.6.0"
-tauri-plugin-dialog = "2.8.4"
+tauri-plugin-dialog = "2.9.0"
 tauri-plugin-store = "2.5.1"
 tauri-plugin-os = "2.4.0"
 tauri-plugin-opener = "2.7.3"

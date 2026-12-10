@@ -1,8 +1,8 @@
 ---
 title: "PrimeNG v22 : Bibliothèque de composants Angular"
-version: "22.1.4"
+version: "22.1.6"
 description: "Référence technique pour PrimeNG v22 : licence PrimeUI, preset Aura, design tokens, mode sombre forcé, table défilante, détail déplié sous une ligne virtualisée, tabs et icônes SVG."
-date: "2026-10-27"
+date: "2026-12-10"
 keywords: ["primeng", "primeuix", "aura", "design-tokens", "dark-mode", "table", "virtual-scroll", "primeicons"]
 scope: ["docs"]
 technologies: ["Angular", "Tailwind CSS", "Tauri"]
@@ -12,7 +12,7 @@ technologies: ["Angular", "Tailwind CSS", "Tauri"]
 
 Bibliothèque de composants Angular qui fournit l'essentiel de l'interface : tableaux, modales, formulaires, onglets. Le projet l'utilise en **mode sombre forcé**, cohérent avec les outils DJ et avec un usage nocturne (cf. [ADR-003](../adrs/003-primeng-community-license.md)).
 
-Cette fiche couvre trois paquets indissociables : `primeng` 22.1.4, `@primeuix/themes` 3.1.0 (le moteur de thème, **pas une dépendance transitive**, à déclarer explicitement) et `@primeicons/angular` 8.0.2 (les icônes, tirées par PrimeNG v22).
+Cette fiche couvre trois paquets indissociables : `primeng` 22.1.6, `@primeuix/themes` 3.1.1 (le moteur de thème, **pas une dépendance transitive**, à déclarer explicitement) et `@primeicons/angular` 8.0.2 (les icônes, tirées par PrimeNG v22).
 
 Le détail visuel du projet (tokens retenus, scale typographique, mapping composant par composant) vit dans [DESIGN.md](../DESIGN.md), pas ici.
 
@@ -217,7 +217,7 @@ Le détail d'un morceau du run se déplie sous sa ligne sans quitter le scroll v
 
 ### Points Importants
 
-- **`numToleratedItems` garde la ligne porteuse montée** : le scroller rend toujours au moins `numToleratedItems − 1` lignes au-dessus de la première visible (`calculateFirst` et `calculateTriggerIndex` de `primeng-scroller.mjs`, lus dans PrimeNG 22.1.2 le 2026-10-10, identiques en 22.1.4 le 2026-10-27) et une valeur fournie n'est pas écrasée par le calcul par défaut (moitié des lignes visibles). Au nombre maximal de lignes d'un détail plus un, le détail ne disparaît jamais tant qu'une de ses lignes est à l'écran. Ce comportement n'est pas documenté : à revérifier à chaque mise à jour de PrimeNG
+- **`numToleratedItems` garde la ligne porteuse montée** : le scroller rend toujours au moins `numToleratedItems − 1` lignes au-dessus de la première visible (`calculateFirst` et `calculateTriggerIndex` de `primeng-scroller.mjs`, lus dans PrimeNG 22.1.2 le 2026-10-10, identiques en 22.1.6 le 2026-12-10) et une valeur fournie n'est pas écrasée par le calcul par défaut (moitié des lignes visibles). Au nombre maximal de lignes d'un détail plus un, le détail ne disparaît jamais tant qu'une de ses lignes est à l'écran. Ce comportement n'est pas documenté : à revérifier à chaque mise à jour de PrimeNG
 - **`virtualScrollOptions` passe au scroller par son input `options`** ; une nouvelle référence d'objet aux mêmes valeurs ne relance pas son calcul, ses signaux dérivés (`numToleratedItems`, `itemSize`) restant égaux
 - **Un `z-index` sur le détail le fait passer au-dessus de l'en-tête collant** (`.p-datatable-scrollable-table > .p-datatable-thead`, z-index 1 dans `@primeuix/styles` 3.0.0, dans le même contexte d'empilement que les lignes) : sans `z-index`, le détail positionné se peint au-dessus des lignes vides et sous l'en-tête
 - **Hauteur en lignes entières** : le cadre prend un nombre entier de lignes, mesuré sur le plus haut contenu de chaque cas et le contenu s'étire sur cette hauteur (`content-between` sur sa grille) pour ne laisser aucune bande vide. Le contenu ne se mesure pas à l'exécution : un changement de nombre de lignes déplacerait toute la liste après l'affichage
