@@ -93,8 +93,10 @@ describe("AppComponent", () => {
     vi.stubGlobal("ResizeObserver", ResizeObserverStub)
   })
 
-  afterEach(() => {
-    vi.unstubAllGlobals()
+  // L'effet de `p-tablist` programme un `setTimeout` qui instancie `ResizeObserver` (PrimeNG 22.1.6) :
+  // le laisser passer avant que `unstubGlobals` retire le stub, sinon l'erreur part hors test.
+  afterEach(async () => {
+    await new Promise((resolve) => setTimeout(resolve))
   })
 
   it("names the icon-only settings tab for assistive technologies", () => {

@@ -1,8 +1,8 @@
 ---
 title: "uv — Gestionnaire de paquets et d'environnement Python"
-version: "0.13.7"
+version: "0.13.9"
 description: "Référence technique pour uv : projet et dependency groups, lockfile et politique de versionnement, sync en CI, gestion des versions de Python et exécution des outils."
-date: "2026-10-27"
+date: "2026-12-10"
 keywords: ["uv", "python", "lockfile", "pep-735", "pyproject", "ci"]
 scope: ["docs"]
 technologies: ["Python", "PyInstaller", "GitHub Actions", "Dependabot"]
@@ -67,7 +67,7 @@ required-version = ">=0.13,<0.14"
 
 ```yaml
 # .github/actions/setup-uv/action.yml : sans `version`, l'action lit required-version
-- uses: astral-sh/setup-uv@<sha> # v10.3.3
+- uses: astral-sh/setup-uv@<sha> # v10.4.0
   with:
     version-file: sidecar/pyproject.toml
 ```
