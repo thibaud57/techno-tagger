@@ -72,9 +72,7 @@ def test_a_set_dsn_applies_the_hardening_settings() -> None:
     assert kwargs["before_send"] is _scrub
     # On verifie l'appel a LoggingIntegration, pas les attributs prives de l'objet
     # que le SDK construit : ces trois arguments sont notre contrat, pas son rendu.
-    logging_integration.assert_called_once_with(
-        level=None, event_level=None, sentry_logs_level=None
-    )
+    logging_integration.assert_called_once_with(level=None, event_level=None, breadcrumb_level=None)
     assert kwargs["auto_enabling_integrations"] is False
 
 

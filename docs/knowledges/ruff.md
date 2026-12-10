@@ -1,8 +1,8 @@
 ---
 title: "Ruff — Linter et formatter du sidecar"
-version: "0.17.4"
+version: "0.17.6"
 description: "Référence technique pour Ruff : configuration dans pyproject.toml, jeu de règles par défaut passé à 413 en 0.16.0 puis ajusté en 0.17.0, select vs extend-select et ordre lint/format."
-date: "2026-10-12"
+date: "2026-12-10"
 keywords: ["ruff", "lint", "format", "pyproject", "regles", "pre-commit"]
 scope: ["docs"]
 technologies: ["Python", "uv", "Mypy", "GitHub Actions"]

@@ -255,8 +255,7 @@ def test_the_self_test_event_carries_no_fragment_of_its_fake_track(sent: list[En
 @pytest.mark.usefixtures("sent")
 def test_the_resolved_data_collection_closes_every_category_but_source_context() -> None:
     """Sous `data_collection`, une categorie omise est collectee : une montee du SDK qui en
-    ajoute une (`mcp` annoncee dans getsentry/sentry-python#7750, ouverte au 2026-10-15) casse
-    ce test. La fermer dans `init_sentry`.
+    ajoute une (`mcp`, apparue en 3.0) casse ce test. La fermer dans `init_sentry`.
     """
     resolved = dict(sentry_sdk.get_client().options["data_collection"])
 

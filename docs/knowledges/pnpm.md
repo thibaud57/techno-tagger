@@ -54,7 +54,7 @@ public-hoist-pattern:
 ```json
 {
   "devEngines": {
-    "runtime": { "name": "node", "version": "26.13.0", "onFail": "download" },
+    "runtime": { "name": "node", "version": "26.14.0", "onFail": "download" },
     "packageManager": { "name": "pnpm", "version": "12.11.2", "onFail": "download" }
   }
 }

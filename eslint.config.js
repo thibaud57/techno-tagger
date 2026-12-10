@@ -69,6 +69,15 @@ module.exports = defineConfig([
     },
   },
   {
+    // Un stub type contre la vraie classe (`Mocked<NativeService>`) est un litteral d'objet par
+    // construction : la regle, entree dans strict-type-checked avec typescript-eslint 8.74,
+    // vise le code applicatif, qui n'a aucune violation.
+    files: ["**/*.spec.ts", "src/testing/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
+    },
+  },
+  {
     files: ["**/*.html"],
     // templateAccessibility n'est pas inclus dans templateRecommended
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
