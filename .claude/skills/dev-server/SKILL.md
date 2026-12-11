@@ -16,6 +16,7 @@ Ta mission est de démarrer ou d'arrêter l'environnement de développement, en 
 | `just dev-ui` | Webview Angular seule, dans le navigateur (port `UI_PORT` du Justfile) | Travailler sur l'interface pure. Aucune API Tauri n'est disponible : dialogues, store et sidecar échouent |
 | `just dev-demo` | Démo web dans le navigateur (build `demo`, port `DEMO_PORT`), sans Tauri ni sidecar | Travailler sur le shell de démo et le rejeu du scénario enregistré |
 | `just dev-sidecar` | Sidecar Python en CLI | Tester le protocole NDJSON en injectant des commandes sur stdin, sans lancer d'interface |
+| `just demo` | Bibliothèque de démonstration construite hors du dépôt (arguments transmis à `demo.py`) | Piloter l'application à la main sur des données fictives |
 | `just logs` | Log de `dev-ui` et de `dev-demo` | Lire la sortie du serveur détaché (`-f` pour suivre) |
 | `just stop` | Arrête tout | Libérer le port et tuer les process restants |
 | `just stop-ui` / `just stop-demo` / `just stop-app` | Arrêt ciblé | Ne tuer qu'une partie |
