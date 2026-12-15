@@ -12,8 +12,8 @@ UI_PORT := env("UI_PORT", "4200")
 DEMO_PORT := env("DEMO_PORT", "4200")
 DEV_DIR := env("TMPDIR", "/tmp") / "just-dev" / file_name(justfile_directory()) + "-" + sha256(justfile_directory())
 ZIZMOR_VERSION := "1.32.0"
-# Jamais `auto` : dans un container sans limite CPU, il compte les coeurs de l'hote
-TEST_WORKERS := env("TEST_WORKERS", num_cpus())
+# Moitié des cœurs, au moins 2 : au-delà, les workers se gênent
+TEST_WORKERS := env("TEST_WORKERS", shell('n=$1; echo $(( n > 4 ? n / 2 : (n < 2 ? 1 : 2) ))', num_cpus()))
 
 # ── Dev ───────────────────────────────────────────────────────────────────────
 
