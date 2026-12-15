@@ -296,6 +296,19 @@ test-ui:
 [parallel]
 test: test-sidecar test-ui
 
+# Tests du sidecar cibles (ex : just pytest tests/unit/test_main.py -k version), sans couverture ni workers
+[group('quality')]
+[working-directory('sidecar')]
+[positional-arguments]
+pytest *ARGS:
+    uv run pytest "$@"
+
+# Tests de la webview cibles (ex : just ui --include src/app/core), sans couverture
+[group('quality')]
+[positional-arguments]
+ui *ARGS:
+    pnpm exec ng test --watch=false "$@"
+
 # Un scenario de la recette /verify, sans appel a l'API de production (les window* lisent le manifeste de mise a jour sur GitHub), ex : just verify extraction
 [group('quality')]
 verify parcours *ARGS:
