@@ -41,8 +41,9 @@ dev-sidecar:
 # Construire la bibliotheque de demonstration, hors du depot, pour piloter l'app a la main
 [group('dev')]
 [working-directory('sidecar')]
+[positional-arguments]
 demo *args:
-    uv run python demo.py {{ args }}
+    uv run python demo.py "$@"
 
 # Reenregistrer le scenario et les pochettes de la demo web dans src/demo/ (Windows seulement)
 [group('dev')]
@@ -311,8 +312,9 @@ ui *ARGS:
 
 # Un scenario de la recette /verify, sans appel a l'API de production (les window* lisent le manifeste de mise a jour sur GitHub), ex : just verify extraction
 [group('quality')]
+[positional-arguments]
 verify parcours *ARGS:
-    node .claude/skills/verify/scripts/{{ parcours }}.mjs {{ ARGS }}
+    node .claude/skills/verify/scripts/{{ parcours }}.mjs "${@:2}"
 
 # Tous les scenarios de /verify a la suite : sidecar, fenetre, demo (aucun appel a l'API de production, la liste est dans run_all.mjs)
 [group('quality')]
