@@ -1,7 +1,7 @@
 ---
 name: quality-check
 description: Lance les gates qualité de techno-tagger (lint, typage, tests, build) sur les trois zones du dépôt. À utiliser avant un commit, avant une PR, ou quand l'utilisateur demande de vérifier que tout passe.
-allowed-tools: Bash(just *)
+allowed-tools: Bash(just build*), Bash(just lint*), Bash(just format*), Bash(just typecheck*), Bash(just test*), Bash(just audit*), Bash(just pytest*), Bash(just ui*), Bash(just smoke-sidecar)
 ---
 
 # quality-check - Gates qualité
@@ -16,7 +16,7 @@ Ta mission est de faire tourner les mêmes gates que la CI, et de rapporter ce q
 | `sidecar/` (Python) | `just lint-sidecar` | `just format-sidecar` | `just typecheck-sidecar` | `just test-sidecar` | `just audit-sidecar` |
 | `src-tauri/` (Rust) | `just lint-tauri` | `just format-tauri` | inclus dans le lint | aucun test | aucun (`cargo audit` exige une installation à part) |
 
-Agrégats : `just lint`, `just format`, `just typecheck`, `just test`, `just audit`, tous en `[parallel]`. Tests ciblés, sans couverture ni workers, hors de l'agrégat `test` : `just pytest <fichier, dossier ou -k motif>` (sidecar, chemins relatifs à `sidecar/`) et `just ui --include <chemin ou glob>` (webview, chemins relatifs à la racine). Build : `just build-ui`, `just build-demo`, `just build-sidecar`, `just build`. `just smoke-sidecar` lance le binaire figé et exige sa réponse à `get_version` : seul test d'un import dynamique absent du `.spec`, à lancer après `just build-sidecar`. `just lint-workflows` (actionlint et zizmor sur `.github/`) fait partie de l'agrégat `lint`, sans zone de code propre. `just record-demo` réenregistre `src/demo/` (scénario et pochettes de la démo web), sous Windows seulement : hors gate, c'est le remède de la garde du scénario (cf. § Règles).
+Agrégats : `just lint`, `just format`, `just typecheck`, `just test`, `just audit`, tous en `[parallel]`. Tests ciblés, sans couverture ni workers, hors de l'agrégat `test` : `just pytest <fichier, dossier ou -k motif>` (sidecar, chemins relatifs à `sidecar/`) et `just ui --include <chemin ou glob>` (webview, chemins relatifs à la racine). Build : `just build-ui`, `just build-demo`, `just build-sidecar`, `just build`. `just smoke-sidecar` se lance après `just build-sidecar`. `just lint-workflows` fait partie de l'agrégat `lint`, sans zone de code propre.
 
 ## Niveaux de vérification
 
@@ -43,16 +43,15 @@ Niveaux définis dans le CLAUDE.md user § Tests. Recettes de ce projet :
 
 1. **Cibler la zone touchée** plutôt que tout lancer : un changement Python n'a pas besoin du lint Angular.
 2. **Lint, puis typage, puis tests**, dans cet ordre : une erreur de typage rend souvent l'échec de test illisible.
-3. **Rapporter chaque échec avec sa sortie**, jamais un résumé rassurant.
-4. **Ne jamais annoncer que tout passe sans avoir lu la sortie** de chaque commande.
+3. **Rapporter chaque échec avec sa sortie**, jamais un résumé rassurant : ne jamais annoncer que tout passe sans avoir lu la sortie de chaque commande.
 
 ## Règles
 
-- **`just lint-tauri` et `just build` exigent le binaire du sidecar** : Tauri valide `externalBin` dès la compilation. Lancer `just build-sidecar` d'abord.
+- **`just build-sidecar` reconstruit le binaire du sidecar**, artefact jamais commité : à relancer après chaque clone et chaque changement du code Python ou de ses dépendances. `just lint-tauri` et `just build` l'exigent, Tauri validant `externalBin` dès la compilation.
 - **Le seuil de couverture de 80 % vit dans `just test-sidecar`**, pas dans `addopts`. Lancer `just pytest tests/unit/test_x.py` pendant le développement n'applique pas le seuil, et c'est voulu.
 - **Les agrégats entrelacent la sortie des trois zones**, ligne à ligne. La ligne `error: recipe X failed` de fin nomme la zone fautive et son code de retour est celui de `just`. Pour une sortie lisible, lancer la recette ciblée.
 - **`lint` vérifie, `format` réécrit** : un échec de lint sur le formatage se corrige par `just format`, jamais en éditant à la main ce que le formateur produit.
 - **`audit` ne fait pas partie de l'enchaînement par défaut** : à lancer sur demande, non bloquant en CI (cf. `docs/PRODUCTION.md` § Dépendances).
-- **`test_re_recording_yields_the_committed_demo_folder` rouge** : un changement du sidecar, ou une montée d'une de ses dépendances, a modifié une réponse enregistrée, que le message nomme. Lancer `just record-demo` sous Windows, relire le diff de `src/demo/`, puis le commiter avec le changement, dans la PR Dependabot elle-même le cas échéant (cf. `docs/adrs/023-demo-web-par-rejeu.md`). Jamais éditer `src/demo/` à la main.
+- **`test_re_recording_yields_the_committed_demo_folder` rouge** : un changement du sidecar, ou une montée d'une de ses dépendances, a modifié une réponse enregistrée, que le message nomme. Lancer `just record-demo` (Windows seulement), relire le diff de `src/demo/`, puis le commiter avec le changement, dans la PR Dependabot elle-même le cas échéant (cf. `docs/adrs/023-demo-web-par-rejeu.md`). Jamais éditer `src/demo/` à la main.
 - **Ne jamais corriger un échec de lint par une désactivation de règle** sans avoir compris ce qu'elle signale. `S607`, `TC002` et consorts pointent des choses réelles.
-- La CI rejoue exactement ces recettes : ce qui passe ici passe là-bas, et inversement.
+- La CI rejoue ces recettes par zone. Seule l'image de démo (job `demo-image`) lui est propre : un build Docker sans recette locale.

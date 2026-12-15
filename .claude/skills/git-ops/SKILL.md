@@ -27,12 +27,7 @@ Après chaque tag : back-merge `main` → `develop` en local puis push (GitHub n
 
 Format `<type>(<scope>): <description>`. Scopes : `sidecar`, `ui`, `tauri`, ou plus fin (`matching`, `playlists`, `files`, `plan`, `cache`, `settings`).
 
-| Type | Effet sur la version |
-|------|---------------------|
-| `feat` | MINOR |
-| `feat!` ou pied `BREAKING CHANGE:` | MAJOR, réservé à un schéma de rapport ou de plan de run incompatible |
-| `fix` | PATCH |
-| `docs`, `refactor`, `test`, `chore`, `ci` | aucun |
+`feat!` ou pied `BREAKING CHANGE:` est réservé à un schéma de rapport ou de plan de run incompatible (cf. `docs/PRODUCTION.md` § Versioning).
 
 ## Workflow
 
