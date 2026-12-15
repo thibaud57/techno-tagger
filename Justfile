@@ -13,7 +13,7 @@ DEMO_PORT := env("DEMO_PORT", "4200")
 DEV_DIR := env("TMPDIR", "/tmp") / "just-dev" / file_name(justfile_directory()) + "-" + sha256(justfile_directory())
 ZIZMOR_VERSION := "1.32.0"
 # Jamais `auto` : dans un container sans limite CPU, il compte les coeurs de l'hote
-TEST_WORKERS := env("TEST_WORKERS", "2")
+TEST_WORKERS := env("TEST_WORKERS", num_cpus())
 
 # ── Dev ───────────────────────────────────────────────────────────────────────
 
@@ -290,7 +290,8 @@ test-ui:
     # Le builder active watch sur un TTY : `just test` (parallel) resterait bloque
     # Seuil dans la configuration `coverage` d'angular.json et non dans les options par defaut :
     # sur un run cible (`ng test`), la couverture globale serait mecaniquement basse
-    pnpm exec ng test --watch=false --configuration=coverage
+    # Le builder n'a pas d'option de workers : vitest-base.config.mts lit TEST_WORKERS dans l'environnement
+    TEST_WORKERS={{ TEST_WORKERS }} pnpm exec ng test --watch=false --configuration=coverage
 
 # Tous les tests
 [group('quality')]

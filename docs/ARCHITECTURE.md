@@ -811,8 +811,8 @@ Plancher du socle qualité (80 % lignes et branches) dans `just test-sidecar` et
 
 ### Exécution
 
-- **Sidecar** : `just test-sidecar` porte la mesure, le seuil et les workers pytest-xdist (`TEST_WORKERS`, 2 par défaut, jamais `auto`), jamais `addopts`. Le fichier de la démo partage un enregistrement de module, d'où `--dist loadfile` (un fichier par worker) ; la raison du choix et son retour à `loadgroup` sont dans le Justfile
-- **Webview** : `restoreMocks`, `unstubGlobals` et `maxWorkers` vivent dans `vitest-base.config.mts` (`runnerConfig` du target `test`), le builder `@angular/build:unit-test` ne les expose pas. Sans isolation par fichier, les specs partagent le DOM et les modules d'un worker : un état créé hors du `TestBed` fuit d'un fichier à l'autre
+- **Sidecar** : `just test-sidecar` porte la mesure, le seuil et les workers pytest-xdist (`TEST_WORKERS`, qui suit les cœurs de la machine et se surcharge par l'environnement), jamais `addopts`. Le fichier de la démo partage un enregistrement de module, d'où `--dist loadfile` (un fichier par worker) ; la raison du choix et son retour à `loadgroup` sont dans le Justfile
+- **Webview** : `restoreMocks`, `unstubGlobals` et `maxWorkers` vivent dans `vitest-base.config.mts` (`runnerConfig` du target `test`), le builder `@angular/build:unit-test` ne les expose pas ; `maxWorkers` lit `TEST_WORKERS`, que `just test-ui` passe dans l'environnement. Sans isolation par fichier, les specs partagent le DOM et les modules d'un worker : un état créé hors du `TestBed` fuit d'un fichier à l'autre
 
 ---
 
