@@ -12,14 +12,13 @@ Ta mission est de rendre l'environnement local utilisable, et de diagnostiquer c
 
 | Recette | Effet |
 |---------|-------|
-| `just check` | Diagnostic. N'installe rien, liste ce qui manque. **Premier réflexe** |
 | `just install` | Dépendances des trois zones, en `[parallel]` : sortie entrelacée |
 | `just install-ui` / `just install-sidecar` / `just install-tauri` | Installation ciblée |
 | `just setup` | Dépendances puis binaire du sidecar, en un geste |
 
 ## Workflow
 
-1. **Toujours commencer par `just check`** : il ne modifie rien et dit exactement ce qui manque.
+1. **Toujours commencer par `just check`** : diagnostic qui n'installe rien et dit exactement ce qui manque.
 2. **Traiter uniquement ce qu'il signale**, plutôt que de tout réinstaller par réflexe.
 3. **Relancer `just check`** après correction pour confirmer, plutôt que de supposer.
 

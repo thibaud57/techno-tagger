@@ -6,6 +6,7 @@
 import { spawn } from "node:child_process"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { parseArgs } from "node:util"
 
 // Seul endroit à compléter pour ajouter un scénario à `verify-all`
 const SCENARIOS = [
@@ -26,6 +27,13 @@ const SCENARIOS = [
   "demo-settings",
 ]
 const here = dirname(fileURLToPath(import.meta.url))
+
+const { values } = parseArgs({ options: { help: { type: "boolean", short: "h" } }, strict: true })
+if (values.help) {
+  console.log(`Usage : run_all.mjs [--help]
+Joue à la suite les scénarios : ${SCENARIOS.join(", ")}.`)
+  process.exit(0)
+}
 
 let current = null
 let interrupted = null

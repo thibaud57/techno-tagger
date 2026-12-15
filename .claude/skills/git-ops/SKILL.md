@@ -9,7 +9,7 @@ allowed-tools: Bash(git *), Bash(gh *)
 
 Ta mission est de respecter le flux de branches et le format de commits dont dépend toute la chaîne de release.
 
-## Branches
+## Flux
 
 Types de commit et nommage des branches de travail : convention Git commune (CLAUDE.md user § Git & intégration).
 
@@ -23,13 +23,15 @@ Types de commit et nommage des branches de travail : convention Git commune (CLA
 Flux normal : `<type>/<slug>` → `develop` → `main` → tag `vX.Y.Z` → build → Release.
 Après chaque tag : back-merge `main` → `develop` en local puis push (GitHub n'offre que le squash), qui fait redescendre le bump et le CHANGELOG.
 
-## Messages de commit
+## Opérations
+
+### Messages de commit
 
 Format `<type>(<scope>): <description>`. Scopes : `sidecar`, `ui`, `tauri`, ou plus fin (`matching`, `playlists`, `files`, `plan`, `cache`, `settings`).
 
 `feat!` ou pied `BREAKING CHANGE:` est réservé à un schéma de rapport ou de plan de run incompatible (cf. `docs/PRODUCTION.md` § Versioning).
 
-## Workflow
+### Enchaînement
 
 1. **Vérifier la branche courante** avant toute chose : un commit part vite sur la mauvaise.
 2. **Créer la branche depuis la bonne base** : `develop` pour une branche de travail, `main` pour un hotfix.
