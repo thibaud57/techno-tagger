@@ -42,7 +42,7 @@ dev-sidecar:
 [group('dev')]
 [working-directory('sidecar')]
 [positional-arguments]
-demo *args:
+demo *ARGS:
     uv run python demo.py "$@"
 
 # Reenregistrer le scenario et les pochettes de la demo web dans src/demo/ (Windows seulement)
@@ -156,12 +156,12 @@ _stop name port:
 build-sidecar:
     uv run --group build python build.py
 
-# Lancer le binaire fige et exiger sa reponse a `get_version` : seul test d'un import
-# dynamique absent du .spec, que `tauri dev` (sources Python) ne voit jamais
+# Lancer le binaire fige et exiger sa reponse a `get_version`
 [group('quality')]
+[script]
 smoke-sidecar:
-    #!/usr/bin/env bash
-    set -euo pipefail
+    # Seul test d'un import dynamique absent du .spec, que `tauri dev` (sources Python) ne voit jamais
+    set -o pipefail
     expected=$(node -p "require('./package.json').version")
     # LOCALAPPDATA jetable : le binaire y ecrit ses logs et y purge ses plans
     export LOCALAPPDATA=$(mktemp -d)
@@ -319,8 +319,9 @@ verify parcours *ARGS:
 
 # Tous les scenarios de /verify a la suite : sidecar, fenetre, demo (aucun appel a l'API de production, la liste est dans run_all.mjs)
 [group('quality')]
-verify-all:
-    node .claude/skills/verify/scripts/run_all.mjs
+[positional-arguments]
+verify-all *ARGS:
+    node .claude/skills/verify/scripts/run_all.mjs "$@"
 
 # ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -353,10 +354,10 @@ setup: install build-sidecar
 # Verifier que l'environnement local est pret : sortie vide = rien a signaler
 [group('setup')]
 check:
-    @node --version > /dev/null 2>&1 || echo "⚠️ Node requis (voir devEngines de package.json)"
-    @pnpm --version > /dev/null 2>&1 || echo "⚠️ pnpm requis (version dans devEngines de package.json)"
-    @uv --version > /dev/null 2>&1 || echo "⚠️ uv requis (version dans required-version de sidecar/pyproject.toml)"
-    @rustc --version > /dev/null 2>&1 || echo "⚠️ Rust requis (version dans rust-toolchain.toml)"
+    @command -v node > /dev/null 2>&1 || echo "⚠️ Node requis (voir devEngines de package.json)"
+    @command -v pnpm > /dev/null 2>&1 || echo "⚠️ pnpm requis (version dans devEngines de package.json)"
+    @command -v uv > /dev/null 2>&1 || echo "⚠️ uv requis (version dans required-version de sidecar/pyproject.toml)"
+    @command -v rustc > /dev/null 2>&1 || echo "⚠️ Rust requis (version dans rust-toolchain.toml)"
     @command -v actionlint > /dev/null 2>&1 || echo "⚠️ actionlint requis pour just lint-workflows (winget install rhysd.actionlint)"
     @test -d node_modules || echo "⚠️ Dependances webview absentes, lancer just install-ui"
     @test -d sidecar/.venv || echo "⚠️ Environnement du sidecar absent, lancer just install-sidecar"
