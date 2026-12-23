@@ -12,7 +12,7 @@ technologies: ["Python", "PyInstaller", "GitHub Actions", "Dependabot"]
 
 Gestionnaire de paquets et d'environnements Python de la zone `sidecar/`. Il tient `pyproject.toml` et `uv.lock`, installe l'interpréteur, et sert de point d'entrée à tous les outils du sidecar (`pytest`, `ruff`, `mypy`, `pyinstaller`).
 
-Le point structurant pour la CI : **le schéma de `uv.lock` fait partie de l'API publique et ne casse qu'en bump mineur.** Toutes les versions patch d'une même mineure garantissent la compatibilité du lockfile, ce qui justifie d'épingler le patch exact plutôt qu'une plage.
+Le point structurant pour la CI : **le schéma de `uv.lock` fait partie de l'API publique et ne casse qu'en bump mineur.** Toutes les versions patch d'une même mineure garantissent la compatibilité du lockfile, ce qui justifie de figer la mineure et de laisser le patch libre.
 
 ---
 
@@ -120,14 +120,13 @@ uv sync --locked                  # échoue si le lock devrait être mis à jour
 ```bash
 uv run pytest
 uv run ruff check --fix
-uv run mypy src
+uv run mypy src tests
 uv run pyinstaller tagger.spec --noconfirm
 ```
 
 ### Points Importants
 
 - **`uv run pyinstaller` évite le mélange d'environnements**, source classique de `ModuleNotFoundError` dans le binaire gelé (cf. [pyinstaller.md](pyinstaller.md))
-- `--frozen` ou `--no-sync` sur `uv run` en CI, pour ne pas déclencher une synchronisation implicite dans un job de build
 - `uvx` (alias de `uv tool run`) exécute un outil dans un environnement éphémère : pratique pour un outil ponctuel, à éviter pour ceux du projet, qui doivent être verrouillés
 
 ---
@@ -142,14 +141,14 @@ uv installe et épingle l'interpréteur lui-même, indépendamment du Python sys
 
 ```bash
 uv python install 3.14
-uv python pin 3.14        # écrit .python-version
+uv python pin 3.14.10     # écrit .python-version, au patch exact
 ```
 
 ### Points Importants
 
-- **`.python-version` et `requires-python` ne servent pas à la même chose** : le premier fixe l'interpréteur de développement, le second déclare la plage supportée par le projet. Le premier doit rester dans la plage du second
+- **`.python-version` et `requires-python` ne servent pas à la même chose** : le premier fige au patch exact l'interpréteur qu'uv installe, en local comme en CI, le second déclare la plage supportée par le projet. Le premier doit rester dans la plage du second
 - Python 3.14 est en support Tier 1 chez uv, donc testé en continu
-- **0.13.0 : Python 3.15 devient la version stable par défaut** quand rien n'est configuré. `.python-version` et la borne `<3.15` de `requires-python` l'écartent ; `uv python pin 3.14` rétablit le choix pour un projet sans pin
+- **0.13.0 : Python 3.15 devient la version stable par défaut** quand rien n'est configuré. `.python-version` et la borne `<3.15` de `requires-python` l'écartent ; `uv python pin 3.14.10` pose ce pin sur un projet qui n'en a pas
 - `uv python upgrade 3.14` monte au dernier patch de la mineure
 - L'interpréteur installé par uv est celui qu'embarquera PyInstaller : sa version décide des wheels utilisées
 
@@ -178,7 +177,6 @@ uv lock --upgrade-package httpx2    # upgrade ciblé
 ### Points Importants
 
 - **`uv remove` retire aussi les transitives devenues orphelines** : le lock rétrécit, c'est normal
-- **`uv lock --check` est le bon garde-fou de pre-commit** : il ne modifie rien et signale une divergence
 - `--upgrade-package` cible une dépendance sans toucher au reste, contrairement à `--upgrade`
 
 ## Environnement et exécution
@@ -209,19 +207,15 @@ uv build                            # sdist + wheel dans dist/
 ## ✅ Recommandations
 
 - **Figer le minor d'uv par `required-version`**, seule source de la version (lue par `setup-uv` en CI via `version-file`), la compatibilité du lock n'étant garantie qu'au sein d'une mineure. La 0.12.18 a en outre corrigé GHSA-2cv4-cqwr-gwf7, un path traversal Windows à l'installation d'une wheel
-- **Utiliser `uv sync --locked` en CI**, jamais `uv sync` nu
 - **Lancer tous les outils par `uv run`**, PyInstaller compris
 - **Séparer les groupes `dev` et `build`** : un job de test n'a pas besoin de PyInstaller
 - **Commiter `uv.lock` à chaque changement de dépendance**, dans le même commit que le `pyproject.toml`
-- **Ajouter `uv lock --check` au pipeline** pour détecter un `pyproject.toml` modifié sans re-lock
 
 ## ❌ Anti-Patterns
 
-- **Éditer `uv.lock` à la main** : il se régénère, il ne se corrige pas
-- **`uv sync` sans `--locked` en CI** : une re-résolution silencieuse rend le build non reproductible
-- **Épingler uv sur une plage ou sur `latest`** : un bump mineur peut rejeter le lock commité
+- **Épingler uv sur une plage de plus d'un minor, ou sur `latest`** : un bump mineur peut rejeter le lock commité
 - **Lancer `pytest` ou `pyinstaller` hors de `uv run`** : l'outil peut venir d'un autre environnement
-- **Confondre `.python-version` et `requires-python`** : le premier est une préférence locale, le second un contrat
+- **Confondre `.python-version` et `requires-python`** : le premier fige l'interpréteur au patch exact, le second déclare la plage supportée
 - **Créer un venv manuellement à côté** de celui géré par uv
 
 ---

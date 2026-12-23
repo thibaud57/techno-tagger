@@ -28,10 +28,15 @@ Les paquets vivent une fois dans un store adressé par contenu. `node_modules` n
 
 ### Exemple
 
-```yaml
-# pnpm-workspace.yaml
-public-hoist-pattern:
-  - '*@tauri-apps/cli*'   # cible ce seul paquet plutôt que shamefully-hoist
+```text
+# package.json déclare foo, qui dépend de bar
+node_modules
+├── foo -> ./.pnpm/foo@1.0.0/node_modules/foo    # déclaré : importable
+└── .pnpm
+    ├── bar@1.0.0/node_modules/bar               # non déclaré : absent de la racine
+    └── foo@1.0.0/node_modules
+        ├── foo                                  # fichiers liés depuis le store
+        └── bar -> ../../bar@1.0.0/node_modules/bar
 ```
 
 ### Points Importants
@@ -39,7 +44,7 @@ public-hoist-pattern:
 - **Un paquet ne peut pas `import` ce qu'il n'a pas déclaré** : c'est le comportement par défaut, et c'est ce qui distingue pnpm
 - `nodeLinker` vaut `isolated` par défaut ; `hoisted` recrée un arbre plat façon npm et **perd cette protection**
 - `hoist=true` par défaut hoiste dans `node_modules/.pnpm/node_modules`, zone interne qui ne casse pas l'isolation de la racine
-- **`shamefully-hoist` réintroduit le problème** : si un outil l'exige, préférer un `public-hoist-pattern` ciblé sur ce seul paquet
+- **`shamefullyHoist` réintroduit le problème** : si un outil l'exige, préférer un `publicHoistPattern` ciblé sur ce seul paquet
 
 ---
 
@@ -120,7 +125,6 @@ git add pnpm-lock.yaml
 
 ### Points Importants
 
-- **Un conflit git sur le lockfile ne se résout pas à la main** : relancer `pnpm install` et relire le diff avant de committer
 - Le format du lockfile est indifférent à Dependabot, qui délègue sa régénération à la CLI pnpm elle-même
 - Ne jamais mélanger `npm install` et `pnpm install` sur le même dépôt : deux lockfiles cohabiteraient sans se voir
 
@@ -141,10 +145,9 @@ pnpm approve-builds     # prompt interactif, écrit allowBuilds
 
 ### Points Importants
 
-- **Un paquet qui compile un binaire natif au post-install ne fonctionnera pas** tant qu'il n'est pas approuvé : le symptôme est un module manquant à l'exécution, pas une erreur d'installation
+- **Un script de build non revu fait échouer l'installation** : `strictDepBuilds` vaut `true` par défaut et `pnpm-workspace.yaml` ne le surcharge pas, `pnpm install` sort en code non nul
 - L'approbation est écrite dans `pnpm-workspace.yaml` sous `allowBuilds` et **doit être commitée**, sinon la CI ne l'a pas
 - `pnpm ignored-builds` est le premier réflexe quand une dépendance native ne se comporte pas comme attendu
-- N'approuver qu'après avoir regardé ce que le script fait
 
 ---
 
@@ -152,26 +155,23 @@ pnpm approve-builds     # prompt interactif, écrit allowBuilds
 
 ### Description
 
-Une seule action installe pnpm et Node, appelée par l'action composite locale qui porte leurs deux versions.
+Une seule action, `pnpm/setup`, installe pnpm, Node et les dépendances. L'action composite locale l'appelle, les versions de pnpm et de Node venant de `package.json`.
 
 ### Exemple
 
 ```yaml
 - uses: actions/checkout@<sha>
-- uses: ./.github/actions/setup-pnpm   # pnpm lu dans package.json, Node 26 écrit une seule fois
+- uses: ./.github/actions/setup-pnpm   # pnpm, Node et pnpm install --frozen-lockfile
 
-- run: pnpm install --frozen-lockfile
-- run: pnpm run build
+- run: just build-ui
 ```
 
 ### Points Importants
 
-- **`pnpm/setup` installe pnpm ET le runtime en une étape** : il remplace la paire `actions/setup-node` + `pnpm/action-setup`
 - **L'action exige pnpm 11 ou plus** depuis sa v2 et rejette explicitement les versions antérieures. La v3 détecte en plus un `.node-version`, un `.nvmrc` ou un `.tool-versions`, que l'input `runtime` explicite écrase
 - **pnpm 12 est un binaire natif** (réécriture Rust, `latest` depuis début septembre 2026) : l'action le télécharge sans passer par npm, et Node n'est plus requis pour faire tourner pnpm lui-même
 - Elle vérifie l'intégrité du binaire téléchargé en comparant la version obtenue à celle demandée
-- **`--frozen-lockfile` explicite en CI** : pnpm l'active automatiquement quand il détecte un environnement CI, mais l'écrire rend l'échec clair et le comportement portable
-- La 2.0.1 corrige la normalisation des chemins du store sous Windows, ce qui la rend souhaitable sur le runner du projet
+- **Aucun step `pnpm install` dans les workflows** : avec `require-lockfile: true`, `pnpm/setup` lance `pnpm install --frozen-lockfile` et échoue sans `pnpm-lock.yaml`
 
 ---
 
@@ -187,7 +187,7 @@ Ajout, retrait, installation. Toute modification passe par la CLI.
 
 ```bash
 pnpm install                        # local
-pnpm install --frozen-lockfile      # CI
+pnpm install --frozen-lockfile      # lancé par pnpm/setup en CI
 pnpm add @tauri-apps/api
 pnpm add -D vitest                  # devDependency
 pnpm add -E primeng                 # version exacte, sans plage semver
@@ -197,7 +197,7 @@ pnpm update --latest                # franchit les majeures, à réserver au man
 
 ### Points Importants
 
-- **`--frozen-lockfile` échoue si le lock diverge du manifeste** : c'est exactement le comportement voulu en CI
+- **`--frozen-lockfile` échoue si le lock diverge du manifeste** : c'est le comportement voulu en CI, où `pnpm/setup` le passe lui-même
 - `-E` fige la version exacte : utile pour les paquets dont un patch a déjà cassé le build
 - `pnpm install --lockfile-only` met à jour le lock sans toucher `node_modules`
 
@@ -250,21 +250,16 @@ pnpm with current install     # une commande avec le pnpm global, en ignorant l'
 ## ✅ Recommandations
 
 - **Épingler la version par `devEngines.packageManager`** (`onFail: download`), sans `packageManager` ni Corepack, et laisser `pnpm/setup` la lire (pas d'input `version`)
-- **Utiliser `pnpm install --frozen-lockfile` en CI**, explicitement
+- **Laisser `pnpm/setup` installer en CI** (`require-lockfile: true`), sans step `pnpm install` en plus
 - **Committer `pnpm-lock.yaml` et `allowBuilds`** dans le même commit que le changement de dépendance
-- **Résoudre un conflit de lockfile par un `pnpm install`**, jamais à la main
 - **Vérifier `pnpm ignored-builds`** quand une dépendance native se comporte mal
-- **Cibler `public-hoist-pattern` sur le paquet qui l'exige** plutôt que d'activer `shamefully-hoist`
-- **Réserver `overrides` (dans `pnpm-workspace.yaml`) aux correctifs de sécurité d'une transitive que son parent épingle en exact**, avec en commentaire le pourquoi et la condition de retrait (aucun `overrides` en place au 2026-10-29)
+- **Cibler `publicHoistPattern` sur le paquet qui l'exige** plutôt que d'activer `shamefullyHoist`
 - **Mettre pnpm à jour sur le poste par `pnpm self-update` hors du projet, depuis Git Bash**, puis vérifier `cmd //c "pnpm --version"`
 
 ## ❌ Anti-Patterns
 
-- **`shamefully-hoist=true`** : annule l'isolation, donc l'intérêt principal de pnpm
+- **`shamefullyHoist: true`** : annule l'isolation, donc l'intérêt principal de pnpm
 - **Mélanger `npm install` et `pnpm install`** sur le même dépôt
-- **Éditer `pnpm-lock.yaml` à la main**, y compris pour résoudre un conflit
-- **Approuver tous les builds sans regarder** ce que les scripts font
-- **Utiliser `actions/setup-node` en plus de `pnpm/setup`** : la seconde installe déjà le runtime
 - **Placer les options après `exec`** : elles partent à la commande exécutée, sans erreur visible
 - **Écrire un `pnpm.cmd` à la main, ou ajouter un dossier de shims au `PATH`**, pour contourner un shim manquant : `pnpm self-update` hors projet le régénère
 - **Lancer `pnpm self-update` depuis `cmd.exe`** : il réécrit le shim qui l'exécute
