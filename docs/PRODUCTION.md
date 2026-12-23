@@ -203,7 +203,7 @@ Deux états de l'application, pas des branches ni des serveurs, plus la démo we
 |-----|-------|--------|---------|------------------|
 | Développement | `tauri dev` en local | `develop`, `<type>/<slug>` | Binaire de `just build-sidecar`, exigé dès la compilation | Non |
 | Distribution | Installeur GitHub Releases | `main` (tags uniquement) | Binaire PyInstaller empaqueté, signature de l'updater en CI | Oui, au tag (cf. § Pipelines) |
-| Démo web | `https://demo-techno-tagger.thibaud-geisler.com` | `main` (tags uniquement ; Dokploy relit `demo/compose.yaml` sur `main` à chaque redéploiement) | Aucun : image statique, le métier est rejoué depuis un scénario enregistré | Oui, au tag (job `demo`, cf. § Pipelines) |
+| Démo web | `https://demo-techno-tagger.thibaud-geisler.com` | `main` (tags uniquement) | Aucun : image statique, le métier est rejoué depuis un scénario enregistré | Oui, au tag (job `demo`, cf. § Pipelines) |
 
 Pas de staging : sans serveur ni base, il n'y a rien à déployer entre les deux. Le rôle du staging est tenu par la **VM propre** du smoke test d'installation. La démo n'en a pas non plus : son image est construite, lancée en lecture seule et sondée à chaque PR (job `demo-image`) ; le retour arrière est un changement de variable (cf. § Rollback).
 
@@ -310,7 +310,7 @@ Il n'y a **rien à faire redescendre côté application** : aucun serveur ne la 
 
 **Démo web** : un vrai retour arrière est possible, sans rebuild ni commit.
 1. Dans Dokploy, onglet Environment du compose de la démo, poser `DEMO_IMAGE` sur la version précédente (`…-demo:X.Y.Z`, `ghcr.io/<owner>/techno-tagger-demo`).
-2. **Redeploy** : immédiat, l'image `X.Y.Z` existe déjà sur GHCR.
+2. **Rebuild** : immédiat, l'image `X.Y.Z` existe déjà sur GHCR.
 3. Publier le correctif (`hotfix/<slug>`, nouveau tag `PATCH`), puis **remettre `DEMO_IMAGE` sur `latest`**.
 
 > ⚠️ Tant que `DEMO_IMAGE` reste épinglée, la release suivante redéploie la vieille version, sans alerte. C'est pourquoi la Checklist Release vérifie qu'elle vaut `latest` avant le tag.
