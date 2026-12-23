@@ -201,7 +201,7 @@ La couverture des sources est très asymétrique, Beatport remplissant tout le c
 
 Renommage après l'écriture, jamais avant. Dump JSON des tags d'origine avant réécriture, avec rollback par run (onglet Tagging, ou dernier run depuis les Réglages) ou par morceau (ligne dépliée). Le rollback rend les champs de la table et le nom d'origine, pas la pochette posée ni les commentaires retirés, et le dump n'est conservé que 30 jours (cf. Feature 6).
 
-La ligne dépliée de la liste du run compare avant et après champ par champ selon la table de correspondance, pochette en grand, lien vers la fiche source et bouton de restauration du morceau (DESIGN.md § Tables et listes, « Détail avant / après »).
+La ligne dépliée de la liste du run compare avant et après champ par champ selon la table de correspondance, pochette en grand, lien vers la fiche source et bouton de restauration du morceau.
 
 > Table de correspondance complète des champs, conventions Vorbis et règles de titre : [ADR-011](adrs/011-politique-ecriture-tags.md).
 

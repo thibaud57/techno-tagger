@@ -28,6 +28,7 @@ paths:
 - Sans clé valide, les composants affichent une notice de licence **y compris en développement** : la webview Tauri n'est pas exemptée
 - La base rem est passée de 14px à 16px en v22 : tout style maison calé sur 14px se retrouve décalé
 - `prefix: 'p'` fixe le préfixe des variables CSS (`--p-primary-color`), consommées aussi côté Tailwind par `tailwindcss-primeui`
+- Lire les valeurs par défaut d'Aura dans `node_modules/@primeuix/themes/dist/aura/`
 
 ## Exemples
 ```typescript

@@ -33,7 +33,7 @@ import { IconComponent, type IconName } from "./shared/components/display/icon.c
 import { WindowControlsComponent } from "./shared/components/window/window-controls.component"
 import { FADE_IN } from "./shared/utils/motion"
 
-/** Reglages n'a que son icone (DESIGN.md § Icones). */
+/** Reglages n'a que son icone (DESIGN.md § Composants). */
 const TAB_ICONS = {
   playlist: "list",
   tagging: "tag",

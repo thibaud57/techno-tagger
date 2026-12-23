@@ -14,7 +14,7 @@ Bibliothèque de composants Angular qui fournit l'essentiel de l'interface : tab
 
 Cette fiche couvre trois paquets indissociables : `primeng` 22.1.6, `@primeuix/themes` 3.1.1 (le moteur de thème, **pas une dépendance transitive**, à déclarer explicitement) et `@primeicons/angular` 8.0.2 (les icônes, tirées par PrimeNG v22).
 
-Le détail visuel du projet (tokens retenus, scale typographique, mapping composant par composant) vit dans [DESIGN.md](../DESIGN.md), pas ici.
+Le détail visuel du projet (tokens retenus, scale typographique, rôle des composants) vit dans [DESIGN.md](../DESIGN.md), pas ici.
 
 ---
 
@@ -330,5 +330,5 @@ export class SourcePickerComponent {}
 
 - [ADR-002 : Framework UI Angular](../adrs/002-framework-ui-angular.md)
 - [ADR-003 : PrimeNG Community License](../adrs/003-primeng-community-license.md)
-- [DESIGN.md](../DESIGN.md) : tokens, layout et mapping composants du projet
+- [DESIGN.md](../DESIGN.md) : tokens, layout et composants du projet
 - [tailwindcss.md](tailwindcss.md) : alignement du variant `dark:`

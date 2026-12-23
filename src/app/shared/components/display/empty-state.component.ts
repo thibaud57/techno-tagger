@@ -2,7 +2,7 @@ import { Component, booleanAttribute, input } from "@angular/core"
 
 import { IconComponent, type IconName } from "./icon.component"
 
-/** Bloc d'etat vide de DESIGN.md § Etats des Composants : PrimeNG n'a pas d'equivalent. */
+/** Bloc d'etat vide de DESIGN.md § Composants : PrimeNG n'a pas d'equivalent. */
 @Component({
   selector: "app-empty-state",
   imports: [IconComponent],

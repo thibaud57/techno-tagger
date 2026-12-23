@@ -25,6 +25,7 @@ paths:
 ## Gotchas
 - Un bouton désactivé garde son libellé et n'est jamais masqué : opacité du token `--p-disabled-opacity`, curseur flèche comme `p-button`, jamais `cursor: not-allowed`
 - Un `p-skeleton` aux dimensions de la ligne finale évite le saut de layout à l'arrivée des événements
+- Écrire telles quelles les classes complètes de `tailwindcss-primeui` (`text-color`, `text-muted-color`, `border-surface`, `bg-emphasis`, `bg-highlight`) : seuls les tokens (`primary`, `surface-{0..950}`) se combinent avec un préfixe Tailwind
 
 ## Exemples
 ```html

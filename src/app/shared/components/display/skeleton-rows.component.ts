@@ -5,7 +5,7 @@ import { Skeleton } from "primeng/skeleton"
 const ROWS = Array.from({ length: 60 }, (_, index) => index)
 
 /**
- * Lignes d'une table en attente de son premier evenement (DESIGN.md § Etats des Composants), a la
+ * Lignes d'une table en attente de son premier evenement (DESIGN.md § Composants), a la
  * hauteur et au filet des vraies lignes. Posee dans la cellule `relative` du `#emptymessage`.
  * `px-4` et `1rem` : padding de cellule d'Aura et une ligne de texte, pour que la barre tombe
  * sous le texte qu'elle annonce.

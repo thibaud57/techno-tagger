@@ -6,7 +6,7 @@ paths:
 
 # Tailwind CSS : échelles du design system
 
-Les valeurs et leur justification vivent dans [DESIGN.md](../../../docs/DESIGN.md) (§ Formes, § Scale Typographique, § Layout & Espacement, § Icônes, § Feedback et chargement) ; cette rule dit quelle classe porte quel usage.
+Les valeurs vivent dans [DESIGN.md](../../../docs/DESIGN.md) (§ Formes, § Scale Typographique, § Layout & Espacement, § Icônes, § Feedback et chargement) ; cette rule dit quelle classe porte quel usage.
 
 ## À faire
 - Rayon selon le rôle : `rounded-sm` marqueur (tag, badge, vignette), `rounded-border` contrôle et contenu, `rounded-lg` ce qui est posé dans la page (panneau, carte), `rounded-xl` ce qui flotte (modale). `rounded-xs` est réservé

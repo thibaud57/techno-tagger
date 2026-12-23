@@ -33,7 +33,7 @@ interface DetailRow {
 const sourceOf = (field: string, value: string | null): TrackSource | null =>
   field === "source" && isTrackSource(value) ? value : null
 
-/** Écrit dans le fichier mais sans intérêt à l'écran (DESIGN.md § Arbitrages). */
+/** Écrit dans le fichier mais sans intérêt à l'écran. */
 const HIDDEN_FIELD: TagField = "source_id"
 
 const valuesOf = (fields: readonly TagValue[] | null | undefined): Map<string, string | null> =>
