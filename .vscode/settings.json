@@ -2,11 +2,7 @@
   "python.defaultInterpreterPath": "${workspaceFolder}/sidecar/.venv/Scripts/python.exe",
   // L'analyseur CSS integre ne connait pas les at-rules de Tailwind 4.
   "css.lint.unknownAtRules": "ignore",
-  "files.exclude": {
-    "**/.history": true
-  },
   "search.exclude": {
-    "**/.history": true,
     "**/node_modules": true,
     "**/.venv": true,
     "**/dist": true,
@@ -21,7 +17,6 @@
     "**/Cargo.lock": true
   },
   "files.watcherExclude": {
-    "**/.history/**": true,
     "**/node_modules/**": true,
     "**/.venv/**": true,
     "**/src-tauri/target/**": true,
