@@ -13,7 +13,7 @@ Métier : Python (sidecar autonome empaqueté par PyInstaller, protocole NDJSON 
 | [BRAINSTORM.md](../docs/BRAINSTORM.md) | Vision, features | Comprendre le projet et son périmètre |
 | [ARCHITECTURE.md](../docs/ARCHITECTURE.md) | Architecture, contrat NDJSON, ADRs | Décisions techniques, structure |
 | [VERSIONS.md](../docs/VERSIONS.md) | Versions exactes, compatibilité croisée | Dépendances, pièges de packaging |
-| [DESIGN.md](../docs/DESIGN.md) | Design system, mapping composants | Conventions UI |
+| [DESIGN.md](../docs/DESIGN.md) | Design system : fondations, librairies UI, composants | Choisir un token ou un composant |
 | [PRODUCTION.md](../docs/PRODUCTION.md) | Release, distribution, observabilité | Publier, déboguer, gérer un incident |
 | [adrs/](../docs/adrs/) | Architecture Decision Records | Justification des décisions actées |
 | [knowledges/](../docs/knowledges/) | Fiches techniques par techno | Références détaillées par librairie |

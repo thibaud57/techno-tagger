@@ -15,7 +15,7 @@ export const DEMO_RELOAD = new InjectionToken<() => void>("DemoReload", {
   },
 })
 
-/** Bandeau B (DESIGN.md § Mapping Composants) : parle de l'environnement, pas de l'application. */
+/** Bandeau B (DESIGN.md § Composants) : parle de l'environnement, pas de l'application. */
 @Component({
   selector: "app-demo-banner",
   imports: [TranslatePipe, ButtonDirective, IconComponent],

@@ -73,6 +73,7 @@
           </td>
           <td>
             <app-truncated-text [text]="track.mainLine" />
+            <!-- Nom du fichier en sous-texte plutot qu'en colonne : c'est la requete quand les tags manquent. -->
             <app-truncated-text class="text-xs text-muted-color" [text]="track.fileName" />
           </td>
           <td>
@@ -98,6 +99,7 @@
               <app-no-value />
             }
           </td>
+          <!-- Trois nombres : un score seul cacherait lequel des deux fait tomber le morceau en zone grise. -->
           <td class="text-right tabular-nums">
             @if (track.scores; as scores) {
               <span class="block">{{ scores.average }}</span>
@@ -112,7 +114,7 @@
             }
           </td>
           <td>
-            <!-- Le motif du non resolu au survol. -->
+            <!-- Libelle d'echec generique, motif au survol : nommer chaque motif elargirait la colonne Etat. -->
             <span
               class="inline-flex items-center gap-2"
               [pTooltip]="(track.reason | reasonText | async) || undefined"

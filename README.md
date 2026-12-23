@@ -42,7 +42,7 @@ just dev                # application complète (Angular + fenêtre Tauri)
 | [docs/BRAINSTORM.md](docs/BRAINSTORM.md) | Vision, périmètre, features |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture, contrat NDJSON, ADRs |
 | [docs/VERSIONS.md](docs/VERSIONS.md) | Versions exactes et compatibilité croisée |
-| [docs/DESIGN.md](docs/DESIGN.md) | Design system et mapping des composants |
+| [docs/DESIGN.md](docs/DESIGN.md) | Design system : fondations, librairies UI, composants |
 | [docs/PRODUCTION.md](docs/PRODUCTION.md) | Release, distribution, observabilité |
 | [docs/adrs/](docs/adrs/) | Décisions d'architecture actées |
 | [docs/knowledges/](docs/knowledges/) | Fiches techniques par librairie |

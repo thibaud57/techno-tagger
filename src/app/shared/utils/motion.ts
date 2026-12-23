@@ -4,5 +4,5 @@
  */
 export const FADE_IN = "animate-fadein animate-duration-200 animate-ease-out"
 
-/** Aucune animation sur une modale du chemin de decision (§ Composants Animes). */
+/** Aucune animation sur une modale du chemin de decision (DESIGN.md § Principes Directeurs). */
 export const NO_MOTION = { disabled: true } as const

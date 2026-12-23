@@ -7,7 +7,7 @@ const COMPACT_CONTROL = "1.75rem"
 /**
  * Le theme du projet : Aura, plus les seuls ecarts listes ici. Un ecart qui vaut partout
  * s'y range, un ecart d'une seule instance reste un `[dt]` dans son template.
- * Justifications dans DESIGN.md § Composition de Styles.
+ * Rayons, ombre et tailles : DESIGN.md § Formes et § Scale Typographique.
  */
 export const TECHNO_TAGGER_PRESET = definePreset(Aura, {
   components: {
