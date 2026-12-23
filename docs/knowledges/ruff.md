@@ -3,7 +3,7 @@ title: "Ruff — Linter et formatter du sidecar"
 version: "0.17.6"
 description: "Référence technique pour Ruff : configuration dans pyproject.toml, jeu de règles par défaut passé à 413 en 0.16.0 puis ajusté en 0.17.0, select vs extend-select et ordre lint/format."
 date: "2026-12-10"
-keywords: ["ruff", "lint", "format", "pyproject", "regles", "pre-commit"]
+keywords: ["ruff", "lint", "format", "pyproject", "regles"]
 scope: ["docs"]
 technologies: ["Python", "uv", "Mypy", "GitHub Actions"]
 ---
@@ -42,9 +42,7 @@ extend-select = ["B", "ASYNC", "SIM"]     # ajouts par-dessus
 ### Points Importants
 
 - **`select` remplace entièrement le jeu actif**, `extend-select` s'y ajoute : les confondre change tout le comportement
-- **Ne pas poser `target-version`** : Ruff le dérive de `project.requires-python`, la clé en ferait une seconde source à synchroniser
 - `per-file-ignores` évite de désactiver une règle globalement pour un seul dossier
-- Les règles `preview` changent sans préavis entre patchs : laisser `preview` désactivé
 
 ---
 
@@ -66,7 +64,6 @@ select = ["E4", "E7", "E9", "F"]
 
 - **Un `pyproject.toml` sans `select` hérite du nouveau jeu** : c'est le cas qui produit des centaines de violations sur du code inchangé
 - Le retrait des 18 règles n'a pas été documenté dans les notes de rupture : une règle qui « ne se déclenche plus » après montée de version vient peut-être de là
-- **Déclarer `select` explicitement est le seul moyen de maîtriser ce que le linter vérifie**, indépendamment des défauts de la version installée
 - **Épingler la version de Ruff** par `uv.lock`, que la CI lance par `uv run`, évite qu'un changement de défaut arrive sans être décidé
 
 ---
@@ -116,27 +113,6 @@ uv run ruff format
 
 ---
 
-## Corrections sûres et non sûres
-
-### Description
-
-`--fix` n'applique que les corrections marquées sûres. `--unsafe-fixes` élargit à celles qui peuvent changer le comportement.
-
-### Exemple
-
-```bash
-uv run ruff check --fix                  # corrections sûres uniquement
-uv run ruff check --fix --unsafe-fixes   # inclut les corrections non sûres, diff à relire en main
-```
-
-### Points Importants
-
-- **`--unsafe-fixes` ne s'utilise pas en aveugle** : par définition, ces corrections peuvent modifier ce que le code fait
-- Sur du code couvert par des tests, un passage ponctuel reste envisageable, relu diff en main
-- **Jamais `--fix` dans un job CI** : la CI vérifie, elle ne corrige pas, sinon des régressions se committent silencieusement
-
----
-
 # Commandes Clés
 
 ## Vérification et correction
@@ -169,10 +145,8 @@ uv run ruff format --check        # échoue si un fichier doit être reformaté
 
 ## ✅ Recommandations
 
-- **Déclarer `select` explicitement** plutôt que de dépendre du jeu par défaut de la version installée
 - **Épingler la version de Ruff** par `uv.lock`, et laisser Dependabot proposer la montée
 - **Lancer `ruff check --fix` puis `ruff format`**, dans cet ordre
-- **Cadrer une montée de version par `--statistics`** avant de regarder le diff
 - **Utiliser `per-file-ignores`** pour les tests et les `__init__.py` plutôt que de désactiver globalement
 - **Laisser Ruff au style et aux bugs locaux**, et Mypy à la cohérence de types : les deux dans le même pipeline
 
@@ -180,9 +154,6 @@ uv run ruff format --check        # échoue si un fichier doit être reformaté
 
 - **Copier une configuration Ruff d'un projet antérieur à la 0.16.0** sans `select` : diff massif garanti
 - **Confondre `select` et `extend-select`** : le premier écrase, le second ajoute
-- **`--fix` dans un job CI** : la CI vérifie, elle ne réécrit pas le code
-- **`--unsafe-fixes` sur un lot large** sans relire le diff
-- **Activer `preview`** : les règles y changent entre deux patchs
 - **Ajouter Black ou isort à côté** : Ruff couvre les deux, et deux formatters se contredisent
 
 ---
@@ -201,5 +172,4 @@ uv run ruff format --check        # échoue si un fichier doit être reformaté
 - [Annonce Ruff 0.16.0](https://astral.sh/blog/ruff-v0.16.0)
 - [Notes de version 0.17.0](https://github.com/astral-sh/ruff/releases/tag/0.17.0)
 - Notes de version [0.17.1](https://github.com/astral-sh/ruff/releases/tag/0.17.1), [0.17.2](https://github.com/astral-sh/ruff/releases/tag/0.17.2), [0.17.3](https://github.com/astral-sh/ruff/releases/tag/0.17.3), [0.17.4](https://github.com/astral-sh/ruff/releases/tag/0.17.4)
-- [ruff-pre-commit](https://github.com/astral-sh/ruff-pre-commit)
 - [mypy.md](mypy.md) : répartition des responsabilités

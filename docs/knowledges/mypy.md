@@ -1,9 +1,9 @@
 ---
 title: "Mypy — Vérification statique de types du sidecar"
 version: "2.4.1"
-description: "Référence technique pour Mypy : mode strict et ce qu'il active réellement, nouveaux défauts de la 2.0, typage asyncio, py.typed et exécution en CI."
+description: "Référence technique pour Mypy : mode strict et ce qu'il active réellement, nouveaux défauts de la 2.0, typage asyncio et exécution en CI."
 date: "2026-10-09"
-keywords: ["mypy", "typing", "strict", "asyncio", "py-typed", "ci"]
+keywords: ["mypy", "typing", "strict", "asyncio", "ci"]
 scope: ["docs"]
 technologies: ["Python", "uv", "Ruff", "httpx2"]
 ---
@@ -36,8 +36,6 @@ warn_unreachable = true   # NON inclus par strict
 ### Points Importants
 
 - **`strict` active** : `disallow_any_generics`, `disallow_subclassing_any`, `disallow_untyped_calls`, `disallow_untyped_defs`, `disallow_incomplete_defs`, `check_untyped_defs`, `disallow_untyped_decorators`, `warn_redundant_casts`, `warn_unused_ignores`, `warn_return_any`, `no_implicit_reexport`, `strict_equality`, `extra_checks`
-- **`warn_unreachable` n'en fait pas partie** : à ajouter séparément si voulu
-- `python_version` doit correspondre à la cible réelle : Mypy applique les règles de la version déclarée, pas de celle qui l'exécute
 - Sur un projet neuf, activer `strict` d'emblée coûte peu ; sur un projet existant, procéder par `[[tool.mypy.overrides]]` module par module
 
 ---
@@ -97,34 +95,6 @@ async def fetch_track(client: httpx2.AsyncClient, track_id: str) -> Track:
 
 ---
 
-## `py.typed` et dépendances
-
-### Description
-
-Un paquet qui livre un marqueur `py.typed` expose ses annotations. Toutes celles du projet le font.
-
-### Exemple
-
-```toml
-[tool.mypy]
-plugins = ["pydantic.mypy"]   # améliore le typage des modèles du contrat NDJSON
-
-# si une dépendance perdait un jour son py.typed, cibler l'override
-# plutôt que de désactiver ignore_missing_imports globalement
-[[tool.mypy.overrides]]
-module = "un_paquet_sans_py_typed.*"
-ignore_missing_imports = true
-```
-
-### Points Importants
-
-- **Aucun paquet `types-*` n'est nécessaire** : `--install-types` n'a pas d'usage ici
-- **`ignore_missing_imports` ne doit pas être global** : mettre l'option en global masquerait la disparition future des types d'une dépendance. La réserver à un `[[tool.mypy.overrides]]` ciblé si le cas se présente
-- Si une dépendance perd son `py.typed` à une montée de version, l'erreur doit être visible : c'est une information, pas une nuisance
-- Pydantic fournit un plugin (`plugins = ["pydantic.mypy"]`) qui améliore le typage des modèles : pertinent si les modèles du protocole sont en Pydantic
-
----
-
 # Commandes Clés
 
 ## Vérification
@@ -136,10 +106,9 @@ En local et en CI, toujours lancé par `uv run` pour rester dans le venv verroui
 ### Syntaxe
 
 ```bash
-uv run mypy src
-uv run mypy --strict src
-uv run mypy --no-incremental src           # ignore le cache, run reproductible
-uv run mypy --cache-dir=.mypy_cache src    # emplacement explicite du cache
+uv run mypy src tests                                  # just typecheck-sidecar, en local et en CI
+uv run mypy --no-incremental src tests                 # ignore le cache, run reproductible
+uv run mypy --cache-dir=.mypy_cache src tests          # emplacement explicite du cache
 ```
 
 ### Points Importants
@@ -155,18 +124,12 @@ uv run mypy --cache-dir=.mypy_cache src    # emplacement explicite du cache
 
 ## ✅ Recommandations
 
-- **Configurer `strict = true` dans `pyproject.toml`**, pas en flag de ligne de commande
-- **Ajouter `warn_unreachable` explicitement**, il n'est pas couvert par `strict`
-- **Fixer `python_version` sur la cible réelle** du sidecar
-- **Laisser `ignore_missing_imports` désactivé** globalement, et le cibler par override si un cas apparaît
 - **Lancer Mypy par `uv run`** pour garantir les mêmes versions qu'en CI
 - **Traiter Ruff et Mypy comme complémentaires** : style et bugs locaux d'un côté, cohérence de types de l'autre
 
 ## ❌ Anti-Patterns
 
-- **`ignore_missing_imports = true` en global** : masque la perte de types d'une dépendance
 - **Copier une configuration Mypy 1.x** : plusieurs défauts ont changé en 2.0
-- **Ajouter des `# type: ignore` sans code d'erreur** : `warn_unused_ignores` les signale, et un ignore trop large masque autre chose
 - **Compter sur les tests pour valider les types** : ils ne couvrent que les chemins exécutés
 - **Désactiver `strict` pour un module « compliqué »** sans le noter : la dette devient invisible
 - **Annoter une fonction `async` par son type de coroutine** : c'est le type après `await` qui s'écrit
