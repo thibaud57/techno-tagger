@@ -82,9 +82,6 @@ interface ThresholdsChoice {
 /** Une cle enregistree se signale par des points en placeholder, sans etre relue (ADR-012). */
 export const STORED_KEY_MASK = "•".repeat(24)
 
-/** Chiffres alignes d'une rangee a l'autre (fiche InputNumber). */
-const NUMBER_PT = { pcInputText: { root: { class: "tabular-nums" } } }
-
 const choiceOf = (shown: ThresholdsPayload | null): ThresholdsChoice => ({
   floor: Math.round(shown?.floor ?? SCORE_SCALE.min),
   ceiling: Math.round(shown?.ceiling ?? SCORE_SCALE.max),
@@ -322,7 +319,6 @@ export default class SettingsPageComponent {
 
   protected readonly tooltip = TOOLTIP
   protected readonly scale = SCORE_SCALE
-  protected readonly numberPt = NUMBER_PT
   /** `undefined` tant que le moteur n'a pas repondu, `null` sans run annulable. */
   protected readonly target = this.sidecar.rollbackTarget
   protected readonly rollingBack = computed(() => this.sidecar.rollingBack() !== null)

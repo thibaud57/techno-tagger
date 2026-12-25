@@ -16,7 +16,7 @@
     </h3>
   </ng-template>
 
-  <ul class="flex flex-col gap-2 text-sm whitespace-pre-line text-muted-color">
+  <ul class="flex flex-col gap-2 dialog-text">
     @for (work of request() ?? []; track work) {
       <li>{{ "app.close." + work | translate }}</li>
     }

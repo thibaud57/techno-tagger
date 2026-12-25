@@ -170,7 +170,7 @@ technologies: ["Angular", "PrimeNG", "Tailwind CSS", "tailwindcss-primeui", "Pri
 
 | Usage | Composant | Source | Quand le prendre |
 |-------|-----------|--------|------------------|
-| Libellé de champ | `pLabel` | PrimeNG | Un groupe de boutons, sans `<label>`, prend un `span` au même rendu |
+| Libellé de champ | `pLabel` | PrimeNG | Sur un champ ou une liste fermée ; tout autre contrôle prend un `span` au même rendu |
 | Champ de texte | `pInputText` | PrimeNG | En `pSize="small"` |
 | Champ secret | `pInputPassword` | PrimeNG | Jamais prérempli ni relu, œil affiché pendant la saisie seulement |
 | Icône ou bouton dans un champ | `p-iconfield`, `p-inputicon` | PrimeNG | Recherche, bascule de l'œil |
@@ -253,7 +253,7 @@ technologies: ["Angular", "PrimeNG", "Tailwind CSS", "tailwindcss-primeui", "Pri
 | Sélection | `bg-highlight`, gardé au survol | Ligne ouverte, entrée active d'un menu |
 | Focus clavier | Anneau du preset tourné vers l'intérieur, pour que le défilement ne le rogne pas | Surface cliquable composée par le projet |
 | Focus clavier | Bordure `primary`, sans anneau | Champ, liste de choix |
-| Désactivé | Libellé gardé, raison en infobulle, flèche de la souris | Tout contrôle |
+| Désactivé | Libellé gardé, flèche de la souris, raison en infobulle quand l'écran ne la dit pas déjà | Tout contrôle |
 | Loading | `p-skeleton` aux dimensions finales, icône `spinner` dans le bouton d'un geste en attente | Contenu et action en attente |
 | Curseur | Main sur le cliquable actif, `text` sur les champs de saisie, flèche ailleurs | Toute la fenêtre |
 
@@ -328,6 +328,8 @@ technologies: ["Angular", "PrimeNG", "Tailwind CSS", "tailwindcss-primeui", "Pri
 | Hôte d'une page | `page-host` | Toute page routée |
 | Bloc principal | `panel` | Même cadre vide ou rempli |
 | Aide sous un champ ou une liste | `hint` | Texte d'aide permanent |
+| Texte du corps d'une modale | `dialog-text` | Corps d'une modale ou d'une confirmation |
+| Anneau de focus intérieur | `focus-ring-inset` | Surface cliquable composée par le projet |
 | Rangées d'une section de réglages | `settings-rows` | Libellé, contrôle et colonne d'actions |
 | Table pleine hauteur | `fullHeightTable` | Toute `p-table` |
 | Valeur qui se compare | `tabular-nums` | Score, compteur, progression |

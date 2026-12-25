@@ -12,7 +12,7 @@ paths:
 - Importer chaque icône `@primeicons/angular` individuellement, pour le tree-shaking
 - Apparier la taille d'un badge à celle de sa rangée et garder neutre la puce d'un bouton : un compteur n'est pas une action
 - Poser `size="small"` sur tout bouton, `link` excepté, boutons des modales de confirmation compris (`acceptButtonProps` et `rejectButtonProps` de `injectDangerConfirm`) et sur tout champ (`pSize="small"` sur un `pInputText`) : la densité compacte vaut pour tous les contrôles
-- Régler dans le preset (`src/app/core/platform/theme.ts`) un écart d'Aura aux échelles du design system : badge à 12px, `info` de `p-message` en `sky`, pied de modale à 8px, croix des modales et du toast en carré de 28px (celle des modales calée sur la première ligne du titre et sur le bord du contenu), bouton à icône seule carré (avec `[iconOnly]="true"`), bouton `link` en lien de texte, onglet centré
+- Régler dans le preset (`src/app/core/platform/theme.ts`) un écart d'Aura aux échelles du design system : badge à 12px, `info` de `p-message` en `sky`, pied de modale à 8px, croix des modales et du toast en carré de 28px (celle des modales calée sur la première ligne du titre et sur le bord du contenu), bouton à icône seule carré (avec `[iconOnly]="true"`), bouton `link` en lien de texte, onglet centré, largeur de l'infobulle large, chiffres alignés de `p-inputnumber`, main sur toute la barre d'un `p-slider` actif
 
 ## À éviter
 - Un `message` HTML ou un `[innerHTML]` dans une confirmation qui cite un chemin : interpoler le texte, le chemin vient du disque

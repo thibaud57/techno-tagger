@@ -7,7 +7,7 @@ const ROWS = Array.from({ length: 60 }, (_, index) => index)
 /**
  * Lignes d'une table en attente de son premier evenement (DESIGN.md § Composants), a la
  * hauteur et au filet des vraies lignes. Posee dans la cellule `relative` du `#emptymessage`.
- * `px-4` et `1rem` : padding de cellule d'Aura et une ligne de texte, pour que la barre tombe
+ * `px-3.5` et `1rem` : padding de cellule d'Aura et une ligne de texte, pour que la barre tombe
  * sous le texte qu'elle annonce.
  */
 @Component({
@@ -20,7 +20,7 @@ const ROWS = Array.from({ length: 60 }, (_, index) => index)
   template: `
     @for (row of rows; track row) {
       <div
-        class="flex h-(--tt-skeleton-row) items-center border-b border-(--p-datatable-body-cell-border-color) px-4"
+        class="flex h-(--tt-skeleton-row) items-center border-b border-(--p-datatable-body-cell-border-color) px-3.5"
       >
         <p-skeleton height="1rem" />
       </div>

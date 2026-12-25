@@ -22,7 +22,7 @@ export const DEMO_RELOAD = new InjectionToken<() => void>("DemoReload", {
   templateUrl: "./demo-banner.component.html",
   host: {
     class:
-      "flex h-8 shrink-0 items-center justify-center gap-2 border-b border-surface-800 bg-surface-900 text-xs text-muted-color",
+      "flex h-8 shrink-0 items-center justify-center gap-2 border-b border-surface bg-surface-900 text-xs text-muted-color",
   },
 })
 export class DemoBannerComponent {
