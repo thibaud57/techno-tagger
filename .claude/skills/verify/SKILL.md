@@ -2,7 +2,7 @@
 name: verify
 description: Recette de /verify pour techno-tagger. Pilote la fenêtre Tauri par CDP de WebView2, la démo web dans un navigateur et le sidecar Python par son protocole NDJSON. À lancer avant chaque commit qui touche du code exécutable.
 argument-hint: "[complet]"
-allowed-tools: Bash(just check), Bash(just dev-demo), Bash(just logs), Bash(just verify extraction), Bash(just verify engine), Bash(just verify window), Bash(just verify window-single-instance), Bash(just verify window-controls), Bash(just verify window-cache), Bash(just verify window-past-runs), Bash(just verify window-rollback), Bash(just verify window-resume), Bash(just verify demo), Bash(just verify demo-choices), Bash(just verify demo-order), Bash(just verify demo-restart), Bash(just verify demo-language), Bash(just verify demo-settings), Bash(just verify-all), mcp__playwright__*, mcp__plugin_playwright_playwright__*
+allowed-tools: Bash(just check), Bash(just dev-demo), Bash(just logs), Bash(just verify extraction), Bash(just verify engine), Bash(just verify window), Bash(just verify window-single-instance), Bash(just verify window-controls), Bash(just verify window-cache), Bash(just verify window-past-runs), Bash(just verify window-rollback), Bash(just verify window-resume), Bash(just verify demo), Bash(just verify demo-choices), Bash(just verify demo-order), Bash(just verify demo-restart), Bash(just verify demo-language), Bash(just verify demo-settings), Bash(just verify-all), mcp__playwright__*
 ---
 
 # verify - Recette de techno-tagger
