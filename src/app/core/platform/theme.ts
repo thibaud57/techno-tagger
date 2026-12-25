@@ -66,7 +66,9 @@ export const TECHNO_TAGGER_PRESET = definePreset(Aura, {
       },
     },
     label: {
-      root: { fontWeight: "{typography.font.weight}" },
+      // Aura grise un libelle des qu'un element desactive le suit dans le meme parent : dans une
+      // grille, le bouton d'action d'une autre rangee suffit.
+      root: { fontWeight: "{typography.font.weight}", disabledOpacity: "1" },
     },
     inputnumber: {
       // Chiffres alignes d'une rangee a l'autre (fiche InputNumber) : aucun token ne le porte.

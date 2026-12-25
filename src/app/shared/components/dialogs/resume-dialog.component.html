@@ -16,7 +16,12 @@
       </h3>
     </ng-template>
 
-    <div #body tabindex="-1" class="flex flex-col gap-2 dialog-text" [animate.enter]="fadeIn">
+    <div
+      #body
+      tabindex="-1"
+      class="flex flex-col gap-2 dialog-text outline-none"
+      [animate.enter]="fadeIn"
+    >
       @if (detected.kind === "unreadable") {
         <p>
           {{
