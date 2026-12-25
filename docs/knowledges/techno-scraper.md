@@ -12,7 +12,7 @@ technologies: ["httpx2", "Python", "FastAPI", "Pydantic"]
 
 API gateway bas niveau qui expose Beatport, Bandcamp et SoundCloud derrière un contrat `Track` unique. C'est la **seule source de données** de techno-tagger : l'application ne scrape rien, ne parse aucun HTML et n'embarque aucune dépendance anti-bot (cf. [ADR-006](../adrs/006-scraping-delegue-techno-scraper.md)).
 
-Le partage des responsabilités est posé par l'[ADR-002 de techno-scraper](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/002-api-gateway-bas-niveau.md) : **l'API ne fait ni fallback entre sources ni matching**. L'enchaînement Beatport → Bandcamp, le scoring rapidfuzz et l'arbitrage appartiennent au consommateur, donc au sidecar. Elle normalise en revanche les champs texte qu'elle rend ([ADR-012 de techno-scraper](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/012-normalisation-des-champs-texte-en-sortie.md)) : le nettoyage du titre et des crédits n'est pas refait par le sidecar.
+Le partage des responsabilités est posé par l'ADR-002 de techno-scraper : **l'API ne fait ni fallback entre sources ni matching**. L'enchaînement Beatport → Bandcamp, le scoring rapidfuzz et l'arbitrage appartiennent au consommateur, donc au sidecar. Elle normalise en revanche les champs texte qu'elle rend (ADR-012 de techno-scraper) : le nettoyage du titre et des crédits n'est pas refait par le sidecar.
 
 Contrairement à une dépendance figée par un lockfile, l'API évolue en production sans que rien ne bouge côté application. Tout le contrat est donc isolé dans `scraper_client.py` (anti-corruption layer).
 
@@ -51,7 +51,7 @@ client = httpx2.AsyncClient(
 
 ### Description
 
-Un modèle `Track` unique quel que soit le provider, avec un champ `source` qui trace l'origine (cf. [ADR-006 de techno-scraper](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/006-schema-track-normalise.md)). C'est ce qui rend le fallback cross-source mécanique côté sidecar : même forme à mapper vers les tags, quelle que soit la source interrogée.
+Un modèle `Track` unique quel que soit le provider, avec un champ `source` qui trace l'origine (cf. ADR-006 de techno-scraper). C'est ce qui rend le fallback cross-source mécanique côté sidecar : même forme à mapper vers les tags, quelle que soit la source interrogée.
 
 ### Exemple
 
@@ -112,7 +112,7 @@ GET /health                                                        → 200      
 
 - **`/bandcamp/tracks` prend une `url`, pas un id**, validée par le pattern `^https://[a-z0-9][a-z0-9-]*\.bandcamp\.com/track/[\w-]+/?$` (garde anti-SSRF de la gateway) : `https` obligatoire, sous-domaine en minuscules, chemin `/track/<slug>` seul, aucune query string. Une URL collée avec `?from=…`, en `http://` ou vers un `/album/` rend `422` : la ramener à cette forme avant l'appel
 - **`/soundcloud/resolve` rend `UserProfile | Track` selon l'URL** : la clé `profile` signale un profil, à traiter comme « pas un morceau » ; un `Track` se mappe comme les deux autres sources. La gateway n'impose aucun pattern sur cette `url`, elle part telle quelle à l'API SoundCloud : une URL de playlist, de set ou inconnue rend `404 not_found`, pas `422`. Passer `tracks_cursor` sur l'URL d'un morceau rend `400 cursor_scope_mismatch`
-- **Une URL collée se normalise avant l'appel** : query, fragment et `/` final retirés, schéma `https`, hôte en minuscules, et `www.`/`m.` réécrits sur SoundCloud. `/bandcamp/tracks` rend `422` sur une query, un `http://` ou un `/album/` ; SoundCloud rend `404` sur `www.`, `m.` et un `/` final (techno-scraper [`docs/knowledges/soundcloud.md`](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/knowledges/soundcloud.md), constat du 2026-09-30). Un lien court `on.soundcloud.com` peut viser une playlist (`404`) ou un profil (clé `profile`)
+- **Une URL collée se normalise avant l'appel** : query, fragment et `/` final retirés, schéma `https`, hôte en minuscules, et `www.`/`m.` réécrits sur SoundCloud. `/bandcamp/tracks` rend `422` sur une query, un `http://` ou un `/album/` ; SoundCloud rend `404` sur `www.`, `m.` et un `/` final (techno-scraper `docs/knowledges/soundcloud.md`, constat du 2026-09-30). Un lien court `on.soundcloud.com` peut viser une playlist (`404`) ou un profil (clé `profile`)
 - SoundCloud n'est jamais interrogé en recherche automatique, ses métadonnées d'upload étant trop peu fiables (cf. [ADR-009](../adrs/009-enchainement-sources-et-arbitrage.md))
 - **Bandcamp n'est jamais appelé spéculativement** : l'appel n'est déclenché que par un résultat vide côté Beatport ou par un refus explicite de l'utilisateur en arbitrage
 - **`limit` et `cursor` existent sur les deux `/search`** : le sidecar fixe `limit=10` et ne relit jamais `cursor` (cf. § Pagination à curseur opaque)
@@ -166,7 +166,7 @@ En-tête sur toutes les réponses, succès compris : X-Request-ID
 
 ### Description
 
-Toute route de liste rend une enveloppe `Page[T]` = `{ items, next_cursor }`. Le curseur encode la pagination native de chaque source et se renvoie **tel quel**, sans être lu (cf. [ADR-009 de techno-scraper](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/009-pagination-cross-provider.md)).
+Toute route de liste rend une enveloppe `Page[T]` = `{ items, next_cursor }`. Le curseur encode la pagination native de chaque source et se renvoie **tel quel**, sans être lu (cf. ADR-009 de techno-scraper).
 
 ### Exemple
 
@@ -280,11 +280,11 @@ async def search_tracks(
 ## Documentation Officielle
 
 - [techno-scraper (production)](https://techno-scraper.empiricmind.fr)
-- [Dépôt techno-scraper](https://github.com/thibaud57/techno-scraper)
-- [ADR-002 : API gateway bas niveau](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/002-api-gateway-bas-niveau.md)
-- [ADR-006 : Schéma Track normalisé](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/006-schema-track-normalise.md)
-- [ADR-009 : Pagination cross-provider](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/009-pagination-cross-provider.md)
-- [ADR-012 : Normalisation des champs texte en sortie](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/012-normalisation-des-champs-texte-en-sortie.md)
+- Dépôt techno-scraper (privé), dont les ADR font foi pour le contrat :
+  - ADR-002 : API gateway bas niveau
+  - ADR-006 : Schéma Track normalisé
+  - ADR-009 : Pagination cross-provider
+  - ADR-012 : Normalisation des champs texte en sortie
 
 ## Ressources Complémentaires
 

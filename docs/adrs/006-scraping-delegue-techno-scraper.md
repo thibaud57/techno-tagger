@@ -14,7 +14,7 @@ La CLI actuelle scrape Beatport directement, et casse à chaque changement de st
 
 L'API [techno-scraper](https://techno-scraper.empiricmind.fr) existe et tourne en production. Elle expose Beatport, Bandcamp et SoundCloud derrière un contrat `Track` normalisé, protégée par un header `X-API-Key`.
 
-Son [ADR-002](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/002-api-gateway-bas-niveau.md) pose explicitement qu'elle ne fait ni fallback ni matching : cette logique appartient à ses consommateurs.
+Son ADR-002 pose explicitement qu'elle ne fait ni fallback ni matching : cette logique appartient à ses consommateurs.
 
 ---
 
@@ -97,4 +97,4 @@ Le module `scraper_client.py` isole le contrat de l'API du reste du métier : un
 
 Le cache disque atténue partiellement la dépendance réseau sur un re-run du même dossier, mais ne constitue pas un mode hors ligne (cf. [ADR-013](013-cache-disque-jetable.md)).
 
-Références : [techno-scraper : README](https://github.com/thibaud57/techno-scraper/blob/HEAD/README.md), [techno-scraper : ADR-002](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/002-api-gateway-bas-niveau.md), [techno-scraper : ADR-006](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/006-schema-track-normalise.md).
+Références : README, ADR-002 et ADR-006 de techno-scraper.
