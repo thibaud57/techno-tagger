@@ -11,7 +11,7 @@ technologies: ["Tauri", "Angular", "PrimeNG", "Tailwind CSS", "ngx-translate", "
 
 ## Type de Projet
 
-Application desktop mono-utilisateur (Tauri + Angular + sidecar Python), outil DJ, consommatrice de l'API [techno-scraper](https://techno-scraper.empiricmind.fr) déployée en prod.
+Application desktop mono-utilisateur (Tauri + Angular + sidecar Python), outil DJ, consommatrice de l'API [techno-scraper](https://techno-scraper.empiricmind.fr).
 
 ## Nom du Projet
 
@@ -23,7 +23,7 @@ Application desktop mono-utilisateur (Tauri + Angular + sidecar Python), outil D
 
 Application de bureau qui automatise deux corvées du travail de préparation d'un set : extraire d'une grosse bibliothèque les morceaux d'une playlist pour les isoler dans un dossier de travail, et remplacer les métadonnées de ces fichiers par des données propres issues de Beatport et Bandcamp.
 
-L'outil existe déjà en CLI Python, utilisable uniquement par son auteur. Le projet consiste à en faire une application distribuable à des amis DJ, avec une interface graphique, un pipeline parallélisé et un rattrapage manuel pour les cas que l'automatisation ne résout pas.
+L'application remplace une CLI Python utilisable uniquement par son auteur. Elle est distribuable à des amis DJ, avec une interface graphique, un pipeline parallélisé et un rattrapage manuel pour les cas que l'automatisation ne résout pas.
 
 ## Problème Résolu
 
@@ -31,18 +31,18 @@ Une bibliothèque de DJ accumule des fichiers téléchargés de partout, aux tag
 
 **Pain Points** :
 
-- La CLI actuelle exige d'éditer `constants/app_constants.py` avant chaque usage (chemins, seuils, clés de colonnes) : inutilisable par quelqu'un qui ne lit pas de Python
-- Elle scrape Beatport directement, donc casse à chaque changement de structure du site
-- Une seule source : quand Beatport ne connaît pas le titre, il n'y a aucune alternative et le fichier reste tel quel
-- Le matching fuzzy est binaire et la confirmation se fait au clavier en ligne de commande, sans voir les candidats côte à côte
-- Traitement séquentiel, aucun cache : un re-run repaie tout
+- La CLI d'origine exigeait d'éditer `constants/app_constants.py` avant chaque usage (chemins, seuils, clés de colonnes) : inutilisable par quelqu'un qui ne lit pas de Python
+- Elle dépendait de la structure du site, donc cassait à chaque changement
+- Une seule source : quand Beatport ne connaissait pas le titre, il n'y avait aucune alternative et le fichier restait tel quel
+- Le matching fuzzy était binaire et la confirmation se faisait au clavier en ligne de commande, sans voir les candidats côte à côte
+- Traitement séquentiel, aucun cache : un re-run repayait tout
 - `fuzzywuzzy` (renommé TheFuzz) reste tributaire de `python-Levenshtein`, sous licence GPLv2, incompatible avec la distribution d'un binaire
 - Aucun moyen de partager l'outil : pas de binaire, pas d'installeur, pas de mise à jour
 - Aucune trace exploitable de ce qui a coincé, donc aucun moyen d'améliorer le matching
 
 **Solution** :
 
-Une application desktop en deux onglets (extraction par playlist, re-tagging) et des Réglages, qui délègue tout le scraping à l'API techno-scraper, enchaîne Beatport puis Bandcamp, demande un arbitrage à l'écran quand le score est ambigu et laisse coller une URL en dernier recours. Rien n'est écrit sur le disque avant une confirmation globale, et chaque run produit un rapport consultable.
+Une application desktop en deux onglets (extraction par playlist, re-tagging) et des Réglages, qui délègue tout le scraping à l'API techno-scraper, enchaîne Beatport puis Bandcamp, demande un arbitrage à l'écran quand le score est ambigu et laisse coller une URL en dernier recours. Aucun fichier musical n'est modifié avant une confirmation globale et chaque run produit un rapport consultable.
 
 ---
 
@@ -50,15 +50,9 @@ Une application desktop en deux onglets (extraction par playlist, re-tagging) et
 
 ## Type
 
-Application desktop à trois couches, sans serveur ni port ouvert. Le « backend » est un process natif qui tourne sur la machine de l'utilisateur, à côté de la webview.
+Application desktop à trois couches, sans serveur ni port ouvert. Le « backend » est un process natif qui tourne sur la machine de l'utilisateur, à côté de la webview. L'interface Angular affiche, le sidecar Python porte tout le métier, la coquille Tauri ne fait que la colle.
 
-| Couche | Rôle |
-|---|---|
-| Angular + PrimeNG | Interface seule : sélection de dossiers, listes, modales d'arbitrage, progression, récapitulatif |
-| Sidecar Python | Tout le métier : lecture/écriture des tags (mutagen), appels à techno-scraper, scoring rapidfuzz, copie ou déplacement de fichiers, renommage, rollback, plan de run, rapports |
-| Tauri / Rust | Colle uniquement : `Command.sidecar()`, permissions, packaging, updater, instance unique, fenêtre sans décorations (barre de titre dans l'interface) |
-
-La clé `X-API-Key` vit dans le process Python : saisie une fois dans les Réglages, elle ne revient jamais vers la webview.
+> Rôle de chaque couche : [ARCHITECTURE.md § Approche Générale](ARCHITECTURE.md#approche-générale).
 
 ## Organisation Code
 
@@ -68,7 +62,7 @@ Dépôt unique, trois zones : `src/` (Angular), `sidecar/` (Python), `src-tauri/
 
 ## Contrat sidecar ↔ UI
 
-Le sidecar est un process long lancé au démarrage, pas une invocation par action : commandes JSON sur `stdin`, flux d'événements NDJSON sur `stdout`. Imposé par la barre de progression et par le pipeline qui continue de tourner pendant qu'une modale attend une décision.
+Le sidecar est un process long lancé au démarrage : commandes JSON sur `stdin`, flux d'événements NDJSON sur `stdout`.
 
 > Commandes et événements : [ARCHITECTURE.md § Backend > API](ARCHITECTURE.md#api). Justification : [ADR-005](adrs/005-sidecar-python-protocole-ndjson.md).
 
@@ -76,7 +70,7 @@ Le sidecar est un process long lancé au démarrage, pas une invocation par acti
 
 Trois états après interrogation d'une source : **auto** (candidat au-dessus du seuil haut), **zone grise** (décision humaine dans une modale), **vide**.
 
-**Bandcamp n'est jamais appelé spéculativement**, seulement au refus, au vide ou à l'indisponibilité de Beatport (Bandcamp ne valide alors jamais seul). Les échecs convergent vers « non résolu », rattrapé par saisie d'URL, juste après un refus ou en fin de run, SoundCloud n'étant accepté que là.
+**Bandcamp n'est jamais appelé spéculativement**. Les échecs convergent vers « non résolu », rattrapé par saisie d'URL.
 
 > Diagramme et états détaillés : [ARCHITECTURE.md § Chaîne de résolution](ARCHITECTURE.md#chaîne-de-résolution-dun-morceau). Justification de l'enchaînement : [ADR-009](adrs/009-enchainement-sources-et-arbitrage.md).
 
@@ -103,18 +97,17 @@ Trois états après interrogation d'une source : **auto** (candidat au-dessus du
 - Framework : **Angular**
 - UI System : **PrimeNG**, dernière version (catalogue large, table à scroll virtuel pour les listes de 100 lignes), thème sombre permanent, **Tailwind CSS** pour la mise en page
 - i18n : **ngx-translate**, FR et EN, bascule à l'exécution. Pas `@angular/localize`, qui traduit à la compilation et imposerait un build et un installeur par langue.
-- Plugins Tauri : shell (sidecar), dialog (sélection de dossiers), store (préférences), os (locale système), updater, single-instance, opener, prevent-default (rechargement et menu contextuel coupés en release)
 - Monitoring : @sentry/angular
 
 > ⚠️ **PrimeNG n'est plus open source à partir de la v22** : Community License gratuite, conditions cumulatives vérifiées pour ce projet, clé de licence requise même en développement, Optimus UI (fork MIT de la v21) gardé comme porte de sortie. Cf. [ADR-003](adrs/003-primeng-community-license.md).
 
 ## Coquille
 
-- **Tauri v2**, Rust réduit à l'initialisation des plugins dans `src-tauri/src/lib.rs`
+- **Tauri v2**, Rust réduit à l'initialisation des plugins dans `src-tauri/src/lib.rs` (liste : [ARCHITECTURE.md § Capacités Natives](ARCHITECTURE.md#capacités-natives))
 
 ## Infrastructure
 
-- CI/CD : GitHub Actions, calqué sur techno-scraper (lint, typecheck, tests à chaque push ; build des bundles au tag)
+- CI/CD : GitHub Actions, calqué sur techno-scraper (lint, typecheck et tests sur chaque PR vers `develop` ou `main` ; build des bundles à la release)
 - Versioning : release-please sur commits Conventional
 - Distribution : GitHub Releases (installeur + manifeste de l'updater Tauri)
 - Cibles : Windows seul au MVP. PyInstaller ne cross-compile pas, chaque plateforme ajoutée impose son propre runner en CI.
@@ -193,9 +186,9 @@ L'app propose de résoudre à la main les morceaux restés sans correspondance, 
 
 Aucun fichier n'est modifié avant la confirmation globale de fin de run, une modale qui nomme le dossier et chiffre les morceaux à écrire, les non résolus et les arbitrages en attente. L'écriture est purement locale et dure quelques secondes, les pochettes ayant été téléchargées et mises en cache pendant la phase réseau. Un fichier en échec n'arrête pas les suivants : l'écriture des seuls fichiers en échec se relance sans réseau ni arbitrage.
 
-Principe : **on écrit tout ce que l'API renvoie**. La CLI actuelle écrivait dix champs, le contrat `Track` en expose davantage.
+Principe : **on écrit tout ce que l'API renvoie**. La CLI d'origine écrivait dix champs, le contrat `Track` en expose davantage.
 
-**Formats supportés** : MP3, WAV, AIFF et FLAC, contre MP3 seul dans la CLI actuelle. Deux systèmes de tags, ID3v2 et Vorbis comments, tous deux couverts par mutagen. Le WAV est le maillon faible, son support en lecture variant selon les logiciels DJ.
+**Formats supportés** : MP3, WAV, AIFF et FLAC, contre MP3 seul dans la CLI d'origine. Deux systèmes de tags, ID3v2 et Vorbis comments, tous deux couverts par mutagen. Le WAV est le maillon faible, son support en lecture variant selon les logiciels DJ.
 
 La couverture des sources est très asymétrique, Beatport remplissant tout le contrat quand Bandcamp ne donne que le socle d'identité. L'écriture se construit donc à partir de ce qui est présent, sans jamais supposer un champ, et **un champ `null` ne touche pas au tag existant** : c'est ce qui rend un tagging Bandcamp non destructif.
 
@@ -238,7 +231,7 @@ La ligne dépliée de la liste du run compare avant et après champ par champ se
 - Sentry actif d'office, erreurs techniques uniquement (sidecar qui tombe, parsing cassé), SDK durci : variables locales des frames désactivées, nom de machine fixé, chemins scrubbés
 - Scrubbing des chemins de fichiers dans les stack traces (ils contiennent le nom d'utilisateur de l'OS)
 - Aucun titre de morceau envoyé automatiquement : les cas d'arbitrage et d'échec restent dans le rapport local
-- Bouton « envoyer ce rapport pour améliorer le matching » dans l'écran final, run courant ou passé : geste explicite de l'utilisateur, qui ne consomme pas le quota Sentry. Il ouvre dans le navigateur, via le plugin `opener`, une issue pré-remplie du dépôt et révèle dans l'Explorateur un export nettoyé du run (ni dossier ni chemin absolu) à y joindre : l'application ne pousse rien elle-même, l'utilisateur relit, joint ou abandonne avant de valider (cf. [ARCHITECTURE.md § Alerts](ARCHITECTURE.md#alerts))
+- Bouton « envoyer ce rapport pour améliorer le matching » dans l'écran final, run courant ou passé : geste explicite de l'utilisateur, qui ne consomme pas le quota Sentry. Il ouvre une issue GitHub pré-remplie, avec un export nettoyé du run à joindre : l'utilisateur relit puis valide ou abandonne, l'application ne pousse rien elle-même ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md), [ARCHITECTURE.md § Alerts](ARCHITECTURE.md#alerts))
 
 ## Post-MVP
 
@@ -246,23 +239,21 @@ La ligne dépliée de la liste du run compare avant et après champ par champ se
 
 Démo interactive de l'application dans un navigateur, ouverte dans un nouvel onglet par le bouton « Voir la démo » du portfolio, sur `demo-techno-tagger.thibaud-geisler.com`.
 
-- **Rejeu d'un run enregistré** : le vrai sidecar joue chaque branche du parcours sur une bibliothèque fictive face à un faux techno-scraper, l'interface rejoue ses réponses NDJSON. Hors scénario : les saisies libres (URL, seuils). Le rattrapage par URL n'est joué que sur un morceau, lien pré-rempli
-- Aucun sidecar ni clé API, aucun appel à techno-scraper : le visiteur ne peut ni choisir un dossier à lui ni rien envoyer. Les sélecteurs de fichiers renvoient des chemins de démo
+- **Rejeu d'un run enregistré** sur une bibliothèque fictive, au parcours borné : les saisies libres (URL, seuils) ne sont pas jouées et le rattrapage par URL ne porte que sur un morceau, lien pré-rempli
+- Ni clé API ni appel à techno-scraper : le visiteur ne peut ni choisir un dossier à lui ni rien envoyer
 - **Données fictives de bout en bout**, pochettes générées comprises : les CGU Beatport réservent métadonnées et pochettes à un usage personnel (relevé du 2026-10-25). Une douzaine de morceaux, un par cas à montrer
 - Bandeau permanent : démo, données fictives, application privée non affiliée à Beatport ni Bandcamp, liens « Me contacter » et « Recommencer la démo ». Aucun lien de téléchargement
 - Langue reçue du portfolio par `?lang=fr|en`, bascule FR / EN dans les Réglages
-- Fichiers statiques dans un container durci et isolé sur le réseau, redéployé par la CI à chaque tag
-- Prérequis côté portfolio, dans son dépôt : `?lang` sur le bouton, nouvel onglet, pages de contact FR et EN
 
-> Livrée le 2026-10-26 avec la release 1.1.0 (cf. [PRODUCTION.md](PRODUCTION.md#-environnements)). Faisabilité étudiée le 2026-10-25. Rejeu, isolation et déploiement : [ADR-023](adrs/023-demo-web-par-rejeu.md).
+> Rejeu, isolation et déploiement : [ADR-023](adrs/023-demo-web-par-rejeu.md). Exploitation : [PRODUCTION.md § Environnements](PRODUCTION.md#-environnements). Specs : [demo-web-publique](superpowers/specs/demo-web-publique/).
 
 ### Feature 2 : Compatibilité des tags avec les logiciels DJ
 
-Ce que Rekordbox ne lit pas encore, relevé le 2026-10-23 ([knowledges/rekordbox.md](knowledges/rekordbox.md)) :
+Écarts entre les tags écrits et ce que Rekordbox lit, relevé le 2026-10-23 ([knowledges/rekordbox.md](knowledges/rekordbox.md)) :
 - **WAV** : seul le RIFF `LIST/INFO` est lu, jamais le chunk ID3. Un WAV tagué s'affiche avec son nom de fichier pour titre, sans artiste. mutagen n'écrit pas ce bloc : écriture maison, sauvegarde de restauration comprise
 - **Remixeur FLAC** : `REMIXER` n'est pas lu, le bon nom est à trancher par un import de variantes
-- **Nom du mix** : `TIT3` n'est pas écrit, la version reste dans le titre
-- **Date de sortie** : seule l'année est écrite, Rekordbox lit une date complète dans `TDRL`
+- **Nom du mix** : Rekordbox lit `TIT3`, que l'application n'écrit pas : la version reste dans le titre
+- **Date de sortie** : seule l'année est écrite, Rekordbox lit une date complète dans `TDRL`, que la conversion en ID3v2.3 retire ([ADR-011](adrs/011-politique-ecriture-tags.md))
 
 Traktor, Serato et Engine DJ restent à relever.
 
@@ -274,7 +265,7 @@ Formulaire dans l'application pour corriger un champ à la main quand aucune sou
 
 Pilotage de l'application empaquetée via WebdriverIO et `tauri-driver`, le WebDriver officiel de Tauri.
 
-Rien au MVP : le contrat NDJSON est déjà testable en ligne de commande sans interface, ce qui couvre le vrai risque du projet. Un e2e complet impose un runner Windows dédié en CI et des tests lents, pour valider une UI à deux écrans.
+Rien au MVP : le contrat NDJSON est déjà testable en ligne de commande sans interface, ce qui couvre le vrai risque du projet. Un e2e complet impose un runner Windows dédié en CI et des tests lents, pour valider une UI de quelques écrans.
 
 Justifié le jour où l'application est distribuée à plusieurs personnes et où une régression de la chaîne UI vers sidecar cesse d'être détectable à l'œil, et dans tous les cas avant l'agent IA, qui modifie la chaîne de décision.
 
@@ -287,9 +278,7 @@ Deux points d'insertion dans la chaîne :
 - **Zone grise**, avant d'ouvrir la modale : l'agent reçoit le morceau et les candidats, et tranche. Certain, il valide et tu n'es pas interrompu. Hésitant, la modale s'ouvre quand même, avec son candidat recommandé et sa justification.
 - **Non résolu**, avant la phase URL : l'agent peut reformuler la requête (orthographe approximative, translittération, artiste mal découpé) et relancer une recherche plutôt que d'abandonner.
 
-Implique une section Settings dédiée : clé API du fournisseur (chacun met la sienne) et sélection du modèle. La liste des modèles proposés ne doit pas être codée en dur, sous peine de maintenance à chaque sortie. Mécanisme à définir au moment de l'implémentation.
-
-> **Reporté ici depuis la Feature 7** (décomposition du 2026-10-14) : la rangée « Mode agent IA » des Réglages, que la maquette posait en bascule désactivée « Indisponible au MVP » dans `ui_kits/techno-tagger/SettingsScreen.jsx`. Elle sort de la maquette du MVP et revient avec cette feature.
+Implique une section Settings dédiée : la rangée « Mode agent IA », la clé API du fournisseur (chacun met la sienne) et la sélection du modèle. La liste des modèles proposés ne doit pas être codée en dur, sous peine de maintenance à chaque sortie. Mécanisme à définir au moment de l'implémentation.
 
 Pas de n8n : l'orchestration reste dans le sidecar, PydanticAI côté Python.
 
@@ -297,9 +286,11 @@ Pas de n8n : l'orchestration reste dans le sidecar, PydanticAI côté Python.
 
 Deuxième et troisième cibles de distribution, à ajouter le jour où un utilisateur le demande vraiment.
 
-macOS est la plus coûteuse : un runner macOS en CI (minutes facturées x10 sur un dépôt privé), un second build PyInstaller à maintenir, et surtout la notarisation. Sans Apple Developer Program à 99 $/an, l'app se distribue quand même mais **Gatekeeper la bloque au premier lancement**. Depuis macOS Sequoia, le contournement par Contrôle-clic ne suffit plus à cette première ouverture : l'utilisateur doit passer par Réglages Système > Confidentialité et sécurité, choisir « Ouvrir quand même » et s'authentifier comme administrateur. Les lancements suivants redeviennent normaux. Le compte Apple gratuit ne résout rien, ses certificats sont limités au développement local et ne permettent pas la notarisation.
+macOS est la plus coûteuse : un runner macOS en CI, un second build PyInstaller à maintenir (maturité sur macOS à vérifier) et surtout la notarisation, qui exige l'Apple Developer Program, payant. Sans elle, l'app se distribue quand même mais **Gatekeeper la bloque au premier lancement**.
 
 Linux est indolore par comparaison : runner GitHub gratuit, aucune signature exigée.
+
+> Coûts et contournement de Gatekeeper : [ADR-015](adrs/015-cibles-distribution-windows.md).
 
 ### Feature 7 : Formats de playlist supplémentaires
 
@@ -307,7 +298,7 @@ Parsing du TXT Rekordbox, destiné à KUVO et donc orienté affichage : ses colo
 
 ### Feature 8 : Réduire les faux positifs antivirus
 
-Le sidecar PyInstaller non signé est le mode de panne le plus probable chez un utilisateur (PRODUCTION.md § Benchmarks) : mis en quarantaine, il laisse l'application sur son écran bloquant. Mesure de la première recette : ni blocage ni quarantaine chez un utilisateur réel, à l'installation comme à la mise à jour, installeur v0.11.0 à 0/68 sur VirusTotal, mais `tagger.exe` à 4/71 dont Microsoft Defender (`Trojan:Win32/Wacatac.B!ml`, détection par machine learning), faux positif déclaré à Microsoft (2026-10-21).
+Le sidecar PyInstaller non signé est le mode de panne le plus probable chez un utilisateur : mis en quarantaine, il laisse l'application sur son écran bloquant. Détections relevées : [PRODUCTION.md § Benchmarks](PRODUCTION.md#benchmarks).
 
 Pistes relevées le 2026-10-15, à trancher par un ADR le jour où la feature est prise :
 - Microsoft Store en MSIX : gratuit, re-signé par Microsoft, sans avertissement SmartScreen ; mises à jour par le Store à la place de l'updater, emballage MSIX en CI, certification à chaque version
@@ -329,7 +320,7 @@ Rien à mettre en place tant que la distribution ne s'élargit pas : le canal se
 
 ## Business
 
-- Budget mensuel : nul. Sentry sur le plan gratuit, GitHub Releases pour la distribution, l'API tourne sur un VPS déjà payé. La seule dépense possible, l'Apple Developer Program à 99 $/an, est écartée avec le report de macOS en Post-MVP.
+- Budget mensuel : nul. Sentry sur le plan gratuit, GitHub Releases pour la distribution, l'API tourne sur un VPS déjà payé. La notarisation Apple et les certificats de signature, payants, sont écartés au MVP ([ADR-015](adrs/015-cibles-distribution-windows.md)).
 - Timeline MVP : aucune deadline, projet personnel.
 - Équipe : 1 personne.
 - Utilisateurs : l'auteur et quelques amis DJ. Aucune ambition commerciale, aucun multi-tenant.
@@ -337,10 +328,9 @@ Rien à mettre en place tant que la distribution ne s'élargit pas : le canal se
 ## Technique
 
 - **Performance** : un run type traite 100 morceaux. Le débit est tenu par techno-scraper, pas par l'application ; le pool de concurrence doit rester borné pour ne pas la saturer. Le cache évite de repayer un re-run sur le même dossier.
-- **Scalabilité** : sans objet, application locale mono-utilisateur.
-- **Sécurité** : la clé API est saisie une fois puis vit dans le sidecar, stockée dans le trousseau de l'OS, sans jamais revenir vers la webview. Aucune donnée personnelle ne part vers Sentry, dont le SDK est durci ; les recherches envoient l'artiste et le titre à techno-scraper, l'envoi du rapport reste un geste manuel.
-- **Intégrité des fichiers** : rien n'est écrit avant confirmation globale, les tags d'origine sont sauvegardés avant réécriture, et la phase d'écriture est séparable et testable sans réseau ni interface.
-- **Packaging** : c'est le vrai coût du projet, et le limiter à Windows au MVP le rend indolore. Le binaire du sidecar doit porter le suffixe target-triple (`tagger-x86_64-pc-windows-msvc.exe`), Tauri refuse de bundler sans. Un installeur non signé déclenche l'avertissement SmartScreen, contournable en deux clics.
+- **Sécurité** : la clé API ne revient jamais vers la webview ([ADR-012](adrs/012-securite-cle-api-keyring.md)) et rien de personnel ne part vers Sentry ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)). Chaque recherche envoie l'artiste et le titre à techno-scraper.
+- **Intégrité des fichiers** : cf. Feature 5 et § Principes directeurs. La phase d'écriture se teste sans réseau ni interface ([ADR-010](adrs/010-ecriture-batch-et-plan-de-run.md)).
+- **Packaging** : c'est le vrai coût du projet, le limiter à Windows au MVP le rend indolore ([ADR-015](adrs/015-cibles-distribution-windows.md)). Installeur non signé : SmartScreen avertit et Smart App Control peut le bloquer ([PRODUCTION.md § Code Signing](PRODUCTION.md#code-signing)).
 
 ---
 
@@ -350,14 +340,12 @@ Rien à mettre en place tant que la distribution ne s'élargit pas : le canal se
 
 ## Techniques
 
-- **Seuils de matching par défaut** : les valeurs de la CLI actuelle sont-elles transposables, sachant que le contrat de sortie de l'API a changé ? À recalibrer aux premiers runs réels (cf. [ADR-008](adrs/008-matching-rapidfuzz-et-agent-ia.md))
-- **Maturité de PyInstaller sur macOS** : à vérifier le jour où la cible macOS revient au programme
-- **Sélection des modèles LLM (Post-MVP)** : comment proposer une liste à jour sans la coder en dur ni la maintenir à chaque sortie de modèle ?
+- **Seuils de matching par défaut** : les valeurs héritées de la CLI d'origine sont-elles transposables, le contrat de sortie de l'API étant différent ? À recalibrer sur des runs réels (cf. [ADR-008](adrs/008-matching-rapidfuzz-et-agent-ia.md))
 
 ## Business
 
 - Combien d'utilisateurs réels, donc combien de clés API à gérer et à révoquer ?
-- Un pote est-il réellement sur Mac ? C'est ce qui déclenchera la cible macOS, et avec elle la question des 99 $/an
+- Un pote est-il réellement sur Mac ? C'est ce qui déclenchera la cible macOS, puis la question des 99 $/an de l'Apple Developer Program
 
 ---
 
@@ -386,7 +374,7 @@ Rien à mettre en place tant que la distribution ne s'élargit pas : le canal se
 - **Décision Écriture** : batch final avec plan persisté au fil de l'eau vs écriture immédiate ([ADR-010](adrs/010-ecriture-batch-et-plan-de-run.md))
 - **Décision Emplacement du plan** : `appLocalDataDir()` vs dossier destination ([ADR-010](adrs/010-ecriture-batch-et-plan-de-run.md))
 - **Décision Arbitrage** : pipeline qui continue en fond vs mise en pause (le flux d'événements NDJSON est de toute façon imposé par la barre de progression ; une fois là, continuer en fond coûte quelques dizaines de lignes et masque le temps d'arbitrage derrière le temps réseau)
-- **Décision Formats de fichiers** : MP3, WAV, AIFF et FLAC vs MP3 seul comme la CLI actuelle ([ADR-011](adrs/011-politique-ecriture-tags.md))
+- **Décision Formats de fichiers** : MP3, WAV, AIFF et FLAC vs MP3 seul comme la CLI d'origine ([ADR-011](adrs/011-politique-ecriture-tags.md))
 - **Décision Champs écrits** : tout ce que l'API renvoie, sans cases à cocher ([ADR-011](adrs/011-politique-ecriture-tags.md))
 - **Décision Champs absents** : un `null` ne touche pas au tag existant vs écrasement systématique ([ADR-011](adrs/011-politique-ecriture-tags.md))
 - **Décision Cache** : TTL 30 jours et plafond 500 Mo en éviction LRU ([ADR-013](adrs/013-cache-disque-jetable.md))
@@ -394,12 +382,10 @@ Rien à mettre en place tant que la distribution ne s'élargit pas : le canal se
 - **Décision Monitoring** : Sentry pour les crashs uniquement vs événements métier ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md))
 - **Décision vie privée** : durcissement du SDK plutôt que consentement ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md))
 - **Décision Cibles** : Windows seul au MVP, macOS et Linux en Post-MVP ([ADR-015](adrs/015-cibles-distribution-windows.md))
-- **Décision Compatibilité DJ en tête du Post-MVP** (2026-10-23) : avant l'édition manuelle (un WAV tagué reste illisible dans Rekordbox, format courant chez les DJ)
 - **Décision Tonalité FLAC** (2026-10-23) : `KEY` et `INITIALKEY` avec la même valeur vs `INITIALKEY` seul ([ADR-011](adrs/011-politique-ecriture-tags.md))
-- **Décision Ordre du Post-MVP** : édition manuelle, tests bout-en-bout puis agent IA vs agent IA en premier (l'édition manuelle comble à moindre coût le dernier trou de la chaîne de résolution ; le filet e2e précède l'agent IA, plus gros changement de comportement à venir ; macOS et Linux, formats de playlist, faux positifs antivirus et canal beta suivent la demande ; les faux positifs n'ont bloqué aucun utilisateur à la recette du 2026-10-21, d'où leur place parmi ces derniers)
-- **Décision Démo web en tête du Post-MVP** (2026-10-25) : avant la compatibilité DJ (vitrine du portfolio sans dépendance aux autres features : elle rejoue le comportement existant)
+- **Décision Ordre du Post-MVP** : démo web, compatibilité DJ, édition manuelle, tests bout-en-bout puis agent IA vs agent IA en premier (la démo est une vitrine du portfolio sans dépendance aux autres features, elle rejoue le comportement existant ; un WAV tagué reste illisible dans Rekordbox, format courant chez les DJ ; l'édition manuelle comble à moindre coût le dernier trou de la chaîne de résolution ; le filet e2e précède l'agent IA, plus gros changement de comportement à venir ; macOS et Linux, formats de playlist, faux positifs antivirus et canal beta suivent la demande, les faux positifs n'ayant bloqué aucun utilisateur à la recette du 2026-10-21)
 - **Décisions Démo web** (2026-10-25) : rejeu d'un run enregistré vs sidecar sur le serveur vs sidecar dans le navigateur via Pyodide, données fictives, image construite en CI, projet Dokploy dédié, rattrapage par URL sur un seul morceau, lien « Me contacter » plutôt que téléchargement ([ADR-023](adrs/023-demo-web-par-rejeu.md))
-- **Décision Dépôt** : dépôt neuf vs évolution de `BeatportScrapper-TrackTagger` (la CLI sert de référence à lire, rien n'est porté tel quel, l'arborescence à plat ne correspond pas à la structure Tauri)
+- **Décision Dépôt** : dépôt neuf vs évolution de `BeatportScrapper-TrackTagger` (rien n'est porté tel quel, l'arborescence à plat de la CLI ne correspond pas à la structure Tauri)
 
 **Principes directeurs :**
 
