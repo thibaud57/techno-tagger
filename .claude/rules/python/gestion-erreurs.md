@@ -13,6 +13,8 @@ paths:
 - Trier les erreurs d'un `TaskGroup` par `except*`, une clause par famille : plusieurs clauses peuvent s'exécuter pour un même groupe et `except*` ne se mélange pas avec un `except` classique dans le même `try`
 - Structurer les logs en logfmt avec le jeu de clés fixe (`run`, `track`, `source`, `score`, `status`, `reason`, `request_id`, `errno`) : une clé inventée fausse un `grep` sans que rien ne casse
 - Rattacher un incident propre à un morceau à son `failure_reason`, pas à un message libre
+- Écrire une ligne par décision de matching (score, source, état retenu) et distinguer les motifs d'échec : « aucune source n'a répondu » et « rien à demander après nettoyage » sont deux lignes
+- Loguer une erreur une seule fois, au point où elle est traitée : sinon un incident produit deux lignes et deux events Sentry
 
 ## À éviter
 - Logger la clé API, un chemin complet ou un titre de morceau vers Sentry (cf. [PRODUCTION.md § Logging](../../../docs/PRODUCTION.md#-logging))
