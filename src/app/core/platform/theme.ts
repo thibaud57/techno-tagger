@@ -66,7 +66,31 @@ export const TECHNO_TAGGER_PRESET = definePreset(Aura, {
       },
     },
     label: {
-      root: { fontSize: "0.875rem", fontWeight: "400" },
+      root: { fontWeight: "{typography.font.weight}" },
+    },
+    inputnumber: {
+      // Chiffres alignes d'une rangee a l'autre (fiche InputNumber) : aucun token ne le porte.
+      css: () => `
+        .p-inputnumber-input {
+          font-variant-numeric: tabular-nums;
+        }
+      `,
+    },
+    slider: {
+      // PrimeNG ne pose de curseur que sur la poignee, alors que toute la barre se clique.
+      css: () => `
+        .p-slider:not(.p-disabled) {
+          cursor: pointer;
+        }
+      `,
+    },
+    tooltip: {
+      // Largeur de WIDE_TOOLTIP, pour ce qu'il montre en entier : le token d'Aura vaut pour tous.
+      css: () => `
+        .p-tooltip.tt-tooltip-wide {
+          max-width: 26rem;
+        }
+      `,
     },
     togglebutton: {
       // Aura 3.0.1 borde le groupe en `surface.950` (le fond de page) : seul le segment actif se

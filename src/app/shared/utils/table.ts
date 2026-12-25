@@ -8,7 +8,7 @@ import type { TablePassThrough } from "primeng/table"
  * `overflow-hidden` : l'en-tete et les lignes suivent les angles du panneau.
  */
 export const fullHeightTable = (empty: boolean): TablePassThrough => ({
-  root: { class: "panel overflow-hidden" },
+  root: { class: "panel overflow-hidden text-sm" },
   tableContainer: { class: "bg-(--p-datatable-row-background)" },
   table: { class: `table-fixed${empty ? " h-full" : ""}` },
 })
