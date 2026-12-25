@@ -12,14 +12,14 @@ technologies: ["FastAPI", "Pydantic Settings", "Python", "techno-scraper"]
 
 La décision d'une **clé API distincte et révocable par utilisateur** est actée côté application (cf. [ADR-012](012-securite-cle-api-keyring.md)). Elle suppose que l'API sache distinguer plusieurs clés.
 
-L'inspection de [`core/security.py`](https://github.com/thibaud57/techno-scraper/blob/HEAD/src/technoscraper/core/security.py) montre le mécanisme actuel : une garde globale fail-closed, `/health` étant la seule route publique, et une comparaison en temps constant contre une valeur unique.
+L'inspection de `core/security.py` montre le mécanisme actuel : une garde globale fail-closed, `/health` étant la seule route publique, et une comparaison en temps constant contre une valeur unique.
 
 ```python
 if key is None or not secrets.compare_digest(key.encode(), settings.api_key.encode()):
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid API key")
 ```
 
-Côté [`core/config.py`](https://github.com/thibaud57/techno-scraper/blob/HEAD/src/technoscraper/core/config.py), `api_key` est un `RequiredSecret` contraint au motif `^[\x21-\x7e]+$` : ASCII imprimable sans espace, parce que Starlette décode les en-têtes en latin-1 alors que la configuration est lue en UTF-8.
+Côté `core/config.py`, `api_key` est un `RequiredSecret` contraint au motif `^[\x21-\x7e]+$` : ASCII imprimable sans espace, parce que Starlette décode les en-têtes en latin-1 alors que la configuration est lue en UTF-8.
 
 L'API est **déjà en production et versionnée en SemVer**, ce qui engage sa compatibilité.
 
@@ -90,7 +90,7 @@ Le volume attendu, **une dizaine d'utilisateurs**, ne justifie pas d'introduire 
 
 **Le chantier appartient à techno-scraper**, qui le traitera comme une évolution de son propre backlog. Côté techno-tagger, rien à faire ni à attendre : l'application est conçue dès le MVP pour qu'un utilisateur saisisse sa clé (cf. [ADR-012](012-securite-cle-api-keyring.md)), et elle envoie ce qu'on lui donne en header, indifférente à la façon dont l'API le vérifie.
 
-La demande est transmise et suivie dans [techno-scraper#73](https://github.com/thibaud57/techno-scraper/issues/73), qui porte le cahier des charges complet : format retenu, invariants à ne pas casser, cas limites, tests attendus et docs à reprendre. **L'identifiant du jeu est non nominatif** (`user-1`, `user-2`…), la correspondance vers les personnes restant hors du déploiement : un prénom serait la seule donnée nominative de la chaîne et remonterait chez Sentry par la `LoggingIntegration` du SDK, ce que l'[ADR-014](014-observabilite-sentry-et-rgpd.md) exclut.
+La demande est transmise et suivie dans techno-scraper#73, qui porte le cahier des charges complet : format retenu, invariants à ne pas casser, cas limites, tests attendus et docs à reprendre. **L'identifiant du jeu est non nominatif** (`user-1`, `user-2`…), la correspondance vers les personnes restant hors du déploiement : un prénom serait la seule donnée nominative de la chaîne et remonterait chez Sentry par la `LoggingIntegration` du SDK, ce que l'[ADR-014](014-observabilite-sentry-et-rgpd.md) exclut.
 
 Points de mise en œuvre retenus :
 
@@ -126,7 +126,7 @@ Cet ADR concerne techno-scraper, pas techno-tagger. Il est consigné ici parce q
 
 Le changement porte sur une API en production : l'ajout de `api_keys` avec repli sur `api_key` est rétrocompatible et relève d'une version mineure.
 
-**Mise à jour 2026-10-05** : livré côté techno-scraper par son ADR-013 ([techno-scraper#73](https://github.com/thibaud57/techno-scraper/issues/73)). Trois écarts avec les points ci-dessus :
+**Mise à jour 2026-10-05** : livré côté techno-scraper par son ADR-013 (techno-scraper#73). Trois écarts avec les points ci-dessus :
 - **Format** : une variable d'environnement par clé, `API_KEYS__USER_N=<clé>`, le nom de la personne en commentaire au-dessus. L'identifiant sort en minuscules (`user_1`).
 - **Aucun repli** sur `api_key` : l'opérateur de l'API en était le seul consommateur, la cohabitation ne protégeait personne. La version reste mineure, le contrat HTTP ne bougeant pas.
 - **Identifiant** (`key_id`) journalisé dans la ligne d'accès **et posé en tag Sentry**, d'où l'exigence d'un identifiant non nominatif.

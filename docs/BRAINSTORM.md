@@ -412,6 +412,4 @@ Rien à mettre en place tant que la distribution ne s'élargit pas : le canal se
 
 - [Tauri v2 : Sidecar](https://v2.tauri.app/develop/sidecar/)
 - [Tauri v2 : Plugins](https://v2.tauri.app/plugin/)
-- [techno-scraper : README](https://github.com/thibaud57/techno-scraper/blob/HEAD/README.md) : routes, contrat `Page[T]`, sémantique des erreurs
-- [techno-scraper : ADR-002](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/002-api-gateway-bas-niveau.md) : ni fallback ni matching côté API, cette logique appartient aux consommateurs
-- [techno-scraper : ADR-006](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/006-schema-track-normalise.md) : schéma `Track` normalisé, base des champs écrits
+- [Fiche techno-scraper](knowledges/techno-scraper.md) : routes consommées, contrat `Track` normalisé et `Page[T]`, sémantique des erreurs ; ni fallback ni matching côté API, cette logique appartient aux consommateurs
