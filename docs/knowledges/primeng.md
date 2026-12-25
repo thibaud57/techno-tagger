@@ -12,7 +12,7 @@ technologies: ["Angular", "Tailwind CSS", "Tauri"]
 
 Bibliothèque de composants Angular qui fournit l'essentiel de l'interface : tableaux, modales, formulaires, onglets. Le projet l'utilise en **mode sombre forcé**, cohérent avec les outils DJ et avec un usage nocturne (cf. [ADR-003](../adrs/003-primeng-community-license.md)).
 
-Cette fiche couvre trois paquets indissociables : `primeng` 22.1.6, `@primeuix/themes` 3.1.1 (le moteur de thème, **pas une dépendance transitive**, à déclarer explicitement) et `@primeicons/angular` 8.0.2 (les icônes, tirées par PrimeNG v22).
+Cette fiche couvre trois paquets indissociables : `primeng` 22.1.6, `@primeuix/themes` 3.1.1 (le moteur de thème, **pas une dépendance transitive**, à déclarer explicitement) et `@primeicons/angular` 8.1.0 (les icônes, tirées par PrimeNG v22).
 
 Le détail visuel du projet (tokens retenus, scale typographique, rôle des composants) vit dans [DESIGN.md](../DESIGN.md), pas ici.
 

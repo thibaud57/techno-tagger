@@ -10,10 +10,11 @@ updates:
       include: "scope"
     cooldown:
       default-days: 7
-    # Majeures bloquées (VERSIONS.md § Montées Bloquées)
+    # Majeures bloquées (VERSIONS.md § Montées Bloquées) ; TypeScript aussi en mineure,
+    # Angular et typescript-eslint exigeant `<6.1.0` (VERSIONS.md § Contraintes croisées)
     ignore:
       - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "jsdom"
         update-types: ["version-update:semver-major"]
     groups:
