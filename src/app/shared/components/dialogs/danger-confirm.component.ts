@@ -14,7 +14,7 @@ import { ConfirmDialog } from "primeng/confirmdialog"
   template: `
     <p-confirmdialog styleClass="w-120" defaultFocus="reject">
       <ng-template #message let-confirmation>
-        <p class="text-sm whitespace-pre-line text-muted-color">
+        <p class="dialog-text">
           {{ confirmation.message }}
         </p>
       </ng-template>

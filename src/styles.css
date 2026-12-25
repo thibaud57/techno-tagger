@@ -15,7 +15,7 @@
   --font-sans: "Inter Variable", system-ui, sans-serif;
   /* 200ms `ease-out` : la duree des composants PrimeNG, pour que les transitions custom suivent. */
   --default-transition-duration: 200ms;
-  --default-transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  --default-transition-timing-function: var(--ease-out);
 }
 
 /* Roles repetes d'un ecran a l'autre (DESIGN.md § Composition de Styles) : ecrits une fois ici
@@ -30,6 +30,16 @@
 
 @utility hint {
   @apply text-xs text-pretty whitespace-pre-line text-muted-color;
+}
+
+@utility dialog-text {
+  @apply text-sm whitespace-pre-line text-muted-color;
+}
+
+/* Anneau de focus du preset (1px primary) tourne vers l'interieur : un conteneur qui defile ou
+   qui coupe rognerait un anneau exterieur. */
+@utility focus-ring-inset {
+  @apply focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-primary;
 }
 
 /* Rangées d'une section des Réglages : libellé (10rem, mesurés sur « Signal sonore de fin »),
@@ -67,21 +77,6 @@ body {
 input:not([type="checkbox"], [type="radio"]),
 textarea {
   cursor: text;
-}
-
-/* DESIGN.md § Overlays : jamais entre le curseur et ce qu'il decrit ; une largeur
-   `wide` pour ce qu'il montre en entier (cf. WIDE_TOOLTIP). Hors couche, ces regles
-   passent devant celles de PrimeNG, rangees dans la couche `primeng`. */
-:root {
-  --tt-tooltip-max-width-wide: 26rem;
-}
-
-.p-tooltip {
-  pointer-events: none;
-}
-
-.p-tooltip.tt-tooltip-wide {
-  max-width: var(--tt-tooltip-max-width-wide);
 }
 
 /* Le plugin pose une propriete `animation` sur les utilitaires, pas une variable

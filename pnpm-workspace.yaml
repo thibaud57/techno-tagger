@@ -1,7 +1,7 @@
 # Requis meme sans monorepo : pnpm 11 n'accepte plus ces reglages dans .npmrc
 packages: []
 
-# Un paquet non approuve ne casse pas l'install, son binaire manque a l'execution.
+# Un paquet non approuve fait echouer l'install (strictDepBuilds, actif par defaut).
 # Tous resolvent un binaire prebuilt : les quatre derniers sont des transitives
 # d'@angular/build, sentry-cli est une devDependency directe.
 allowBuilds:

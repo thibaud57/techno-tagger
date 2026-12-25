@@ -12,7 +12,7 @@
     <app-icon icon name="folder" [size]="16" />
   </app-path-picker>
   <!-- Un seul bouton d'action, dont le role suit la phase : jamais deux actions du run
-         cote a cote (arbitrage du 2026-10-06, DESIGN.md § Arbitrages). -->
+         cote a cote. -->
   @let shown = actionButton();
   @let blocked = shown.blocked ? (shown.blocked | translate) : undefined;
   <button

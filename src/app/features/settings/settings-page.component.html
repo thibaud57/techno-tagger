@@ -63,8 +63,11 @@
                      ne se voit qu'au premier run, sur les 403 de l'API. -->
                     <button
                       type="button"
-                      class="cursor-pointer text-muted-color"
+                      class="-m-1 cursor-pointer rounded-sm p-1 text-muted-color focus-ring-inset"
                       [attr.aria-label]="
+                        (masked() ? 'settings.api.key.show' : 'settings.api.key.hide') | translate
+                      "
+                      [attr.title]="
                         (masked() ? 'settings.api.key.show' : 'settings.api.key.hide') | translate
                       "
                       (click)="toggleMask()"
@@ -111,7 +114,6 @@
                 class="flex-1"
                 data-field="floor"
                 ariaLabelledBy="floor-label"
-                [class.cursor-pointer]="!thresholdsFields.floor().disabled()"
                 [formField]="thresholdsFields.floor"
                 [min]="scale.min"
                 [max]="scale.max"
@@ -127,7 +129,6 @@
                 [formField]="thresholdsFields.floor"
                 [min]="scale.min"
                 [max]="floorMax()"
-                [pt]="numberPt"
                 (onBlur)="storeThresholds()"
               />
             </div>
@@ -145,7 +146,6 @@
                 class="flex-1"
                 data-field="ceiling"
                 ariaLabelledBy="ceiling-label"
-                [class.cursor-pointer]="!thresholdsFields.ceiling().disabled()"
                 [formField]="thresholdsFields.ceiling"
                 [min]="scale.min"
                 [max]="scale.max"
@@ -160,7 +160,6 @@
                 [formField]="thresholdsFields.ceiling"
                 [min]="ceilingMin()"
                 [max]="scale.max"
-                [pt]="numberPt"
                 (onBlur)="storeThresholds()"
               />
             </div>
@@ -190,9 +189,9 @@
       @case ("interface") {
         <div class="settings-rows">
           <app-settings-row>
-            <span rowLabel id="language-label" class="text-sm">{{
+            <label rowLabel pLabel class="text-sm" for="language-select">{{
               "settings.interface.language.label" | translate
-            }}</span>
+            }}</label>
 
             <div rowControl class="flex items-center">
               <!-- Largeur figee : sinon le select change de taille d'une langue a l'autre. Mesuree
@@ -201,7 +200,7 @@
                 class="w-36"
                 size="small"
                 data-field="language"
-                ariaLabelledBy="language-label"
+                inputId="language-select"
                 [formField]="languageFields.language"
                 [options]="languageOptions()"
                 optionLabel="label"
@@ -340,18 +339,20 @@
           </app-settings-row>
 
           <app-settings-row>
-            <span rowLabel id="past-run-label" class="text-sm">{{
+            <label rowLabel pLabel class="text-sm" for="past-run-select">{{
               "settings.admin.pastRuns.label" | translate
-            }}</span>
+            }}</label>
 
             <!-- Aucune largeur figee : le select remplit la colonne du controle et coupe le dossier.
-             `contain` : sans lui, un dossier long elargirait la colonne. -->
+             `contain` : sans lui, un dossier long elargirait la colonne. `appendTo` : la liste,
+             plus large que la section au plancher de la fenetre, la ferait defiler de cote. -->
             <p-select
               rowControl
               class="w-full min-w-0 contain-inline-size"
               size="small"
+              appendTo="body"
               data-field="past-run"
-              ariaLabelledBy="past-run-label"
+              inputId="past-run-select"
               [formField]="pastFields.runId"
               [options]="pastRunOptions()"
               optionLabel="label"

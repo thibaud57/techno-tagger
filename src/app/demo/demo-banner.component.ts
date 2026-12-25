@@ -15,14 +15,14 @@ export const DEMO_RELOAD = new InjectionToken<() => void>("DemoReload", {
   },
 })
 
-/** Bandeau B (DESIGN.md § Mapping Composants) : parle de l'environnement, pas de l'application. */
+/** Bandeau B (DESIGN.md § Composants) : parle de l'environnement, pas de l'application. */
 @Component({
   selector: "app-demo-banner",
   imports: [TranslatePipe, ButtonDirective, IconComponent],
   templateUrl: "./demo-banner.component.html",
   host: {
     class:
-      "flex h-8 shrink-0 items-center justify-center gap-2 border-b border-surface-800 bg-surface-900 text-xs text-muted-color",
+      "flex h-8 shrink-0 items-center justify-center gap-2 border-b border-surface bg-surface-900 text-xs text-muted-color",
   },
 })
 export class DemoBannerComponent {

@@ -7,7 +7,7 @@ const COMPACT_CONTROL = "1.75rem"
 /**
  * Le theme du projet : Aura, plus les seuls ecarts listes ici. Un ecart qui vaut partout
  * s'y range, un ecart d'une seule instance reste un `[dt]` dans son template.
- * Justifications dans DESIGN.md § Composition de Styles.
+ * Rayons, ombre et tailles : DESIGN.md § Formes et § Scale Typographique.
  */
 export const TECHNO_TAGGER_PRESET = definePreset(Aura, {
   components: {
@@ -66,7 +66,33 @@ export const TECHNO_TAGGER_PRESET = definePreset(Aura, {
       },
     },
     label: {
-      root: { fontSize: "0.875rem", fontWeight: "400" },
+      // Aura grise un libelle des qu'un element desactive le suit dans le meme parent : dans une
+      // grille, le bouton d'action d'une autre rangee suffit.
+      root: { fontWeight: "{typography.font.weight}", disabledOpacity: "1" },
+    },
+    inputnumber: {
+      // Chiffres alignes d'une rangee a l'autre (fiche InputNumber) : aucun token ne le porte.
+      css: () => `
+        .p-inputnumber-input {
+          font-variant-numeric: tabular-nums;
+        }
+      `,
+    },
+    slider: {
+      // PrimeNG ne pose de curseur que sur la poignee, alors que toute la barre se clique.
+      css: () => `
+        .p-slider:not(.p-disabled) {
+          cursor: pointer;
+        }
+      `,
+    },
+    tooltip: {
+      // Largeur de WIDE_TOOLTIP, pour ce qu'il montre en entier : le token d'Aura vaut pour tous.
+      css: () => `
+        .p-tooltip.tt-tooltip-wide {
+          max-width: 26rem;
+        }
+      `,
     },
     togglebutton: {
       // Aura 3.0.1 borde le groupe en `surface.950` (le fond de page) : seul le segment actif se

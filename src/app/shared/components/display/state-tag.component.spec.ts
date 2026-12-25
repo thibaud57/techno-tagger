@@ -16,7 +16,7 @@ interface Case {
   readonly label: string
 }
 
-/** Les lignes de DESIGN.md § Couleurs Semantiques que le flux fait circuler. */
+/** Les etats que le flux fait circuler, rattaches aux familles de DESIGN.md § Couleurs Semantiques. */
 const CASES: readonly Case[] = [
   {
     name: "a pending arbitration",

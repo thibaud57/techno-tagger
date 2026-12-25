@@ -16,4 +16,4 @@ paths:
 
 ## Gotchas
 - Le preset pose `display: contents` sur `p-dialog` et `p-confirmdialog` : fermée, une modale ne rend que sa balise hôte, qui compte sinon comme un enfant vide de la colonne flex de la page et ajoute un `gap` sous le dernier élément (48px sous la liste de Tagging, relevé le 2026-10-11)
-- `outline: none` est interdit : la modale d'arbitrage se traite entièrement au clavier et le focus doit rester visible
+- `outline: none` est interdit sur un contrôle : la modale d'arbitrage se traite entièrement au clavier et le focus doit rester visible. Seul le bloc de texte qui reçoit le focus à l'ouverture d'une modale sans bouton focalisé prend `outline-none`

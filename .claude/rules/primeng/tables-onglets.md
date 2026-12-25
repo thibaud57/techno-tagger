@@ -11,7 +11,7 @@ paths:
 - Fixer `virtualScrollItemSize` sur la hauteur réelle du `<tr>`, posée par une classe : PrimeNG ne mesure pas les lignes, une valeur fausse fait sauter le scroll
 - Dériver l'onglet actif de l'URL et naviguer sur `valueChange` : `p-tabs` n'a aucun mode router et `p-tabMenu` est absent de PrimeNG 22
 - Nommer en commentaire ce sur quoi une largeur figée a été mesurée
-- Poser `[pt]="fullHeightTable(vide)"` (`shared/utils/table.ts`) sur toute `p-table` : colonnes figées sur l'en-tête et état vide centré sur toute la hauteur
+- Poser `[pt]="fullHeightTable(vide)"` (`shared/utils/table.ts`) sur toute `p-table` : taille de texte de la table, colonnes figées sur l'en-tête et état vide centré sur toute la hauteur
 
 ## Exemples
 ```typescript

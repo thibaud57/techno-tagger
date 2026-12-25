@@ -21,25 +21,30 @@
 
     @switch (state().kind) {
       @case ("downloading") {
-        <div #body tabindex="-1" class="flex flex-col gap-4" [animate.enter]="fadeIn">
+        <div #body tabindex="-1" class="flex flex-col gap-4 outline-none" [animate.enter]="fadeIn">
           <app-phase-progress
             [label]="'update.downloading' | translate"
             [counter]="counter()"
             [value]="percent()"
           />
-          <p class="text-sm text-muted-color">{{ "update.closing" | translate }}</p>
+          <p class="dialog-text">{{ "update.closing" | translate }}</p>
         </div>
       }
       @case ("failed") {
-        <app-message #body tabindex="-1" severity="error" [animate.enter]="fadeIn">{{
-          "update.failed" | translate
-        }}</app-message>
+        <app-message
+          #body
+          tabindex="-1"
+          severity="error"
+          class="outline-none"
+          [animate.enter]="fadeIn"
+          >{{ "update.failed" | translate }}</app-message
+        >
       }
       @default {
         <div
           #body
           tabindex="-1"
-          class="flex flex-col gap-2 text-sm whitespace-pre-line text-muted-color"
+          class="flex flex-col gap-2 dialog-text outline-none"
           [animate.enter]="fadeIn"
         >
           @if (installFailed()) {

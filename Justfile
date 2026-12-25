@@ -12,8 +12,8 @@ UI_PORT := env("UI_PORT", "4200")
 DEMO_PORT := env("DEMO_PORT", "4200")
 DEV_DIR := env("TMPDIR", "/tmp") / "just-dev" / file_name(justfile_directory()) + "-" + sha256(justfile_directory())
 ZIZMOR_VERSION := "1.32.0"
-# Jamais `auto` : dans un container sans limite CPU, il compte les coeurs de l'hote
-TEST_WORKERS := env("TEST_WORKERS", "2")
+# Moitié des cœurs, au moins 2 : au-delà, les workers se gênent
+TEST_WORKERS := env("TEST_WORKERS", shell('n=$1; echo $(( n > 4 ? n / 2 : (n < 2 ? 1 : 2) ))', num_cpus()))
 
 # ── Dev ───────────────────────────────────────────────────────────────────────
 
@@ -41,8 +41,9 @@ dev-sidecar:
 # Construire la bibliotheque de demonstration, hors du depot, pour piloter l'app a la main
 [group('dev')]
 [working-directory('sidecar')]
-demo *args:
-    uv run python demo.py {{ args }}
+[positional-arguments]
+demo *ARGS:
+    uv run python demo.py "$@"
 
 # Reenregistrer le scenario et les pochettes de la demo web dans src/demo/ (Windows seulement)
 [group('dev')]
@@ -155,12 +156,12 @@ _stop name port:
 build-sidecar:
     uv run --group build python build.py
 
-# Lancer le binaire fige et exiger sa reponse a `get_version` : seul test d'un import
-# dynamique absent du .spec, que `tauri dev` (sources Python) ne voit jamais
+# Lancer le binaire fige et exiger sa reponse a `get_version`
 [group('quality')]
+[script]
 smoke-sidecar:
-    #!/usr/bin/env bash
-    set -euo pipefail
+    # Seul test d'un import dynamique absent du .spec, que `tauri dev` (sources Python) ne voit jamais
+    set -o pipefail
     expected=$(node -p "require('./package.json').version")
     # LOCALAPPDATA jetable : le binaire y ecrit ses logs et y purge ses plans
     export LOCALAPPDATA=$(mktemp -d)
@@ -289,22 +290,38 @@ test-ui:
     # Le builder active watch sur un TTY : `just test` (parallel) resterait bloque
     # Seuil dans la configuration `coverage` d'angular.json et non dans les options par defaut :
     # sur un run cible (`ng test`), la couverture globale serait mecaniquement basse
-    pnpm exec ng test --watch=false --configuration=coverage
+    # Le builder n'a pas d'option de workers : vitest-base.config.mts lit TEST_WORKERS dans l'environnement
+    TEST_WORKERS={{ TEST_WORKERS }} pnpm exec ng test --watch=false --configuration=coverage
 
 # Tous les tests
 [group('quality')]
 [parallel]
 test: test-sidecar test-ui
 
+# Tests du sidecar cibles (ex : just pytest tests/unit/test_main.py -k version), sans couverture ni workers
+[group('quality')]
+[working-directory('sidecar')]
+[positional-arguments]
+pytest *ARGS:
+    uv run pytest "$@"
+
+# Tests de la webview cibles (ex : just ui --include src/app/core), sans couverture
+[group('quality')]
+[positional-arguments]
+ui *ARGS:
+    pnpm exec ng test --watch=false "$@"
+
 # Un scenario de la recette /verify, sans appel a l'API de production (les window* lisent le manifeste de mise a jour sur GitHub), ex : just verify extraction
 [group('quality')]
+[positional-arguments]
 verify parcours *ARGS:
-    node .claude/skills/verify/scripts/{{ parcours }}.mjs {{ ARGS }}
+    node .claude/skills/verify/scripts/{{ parcours }}.mjs "${@:2}"
 
 # Tous les scenarios de /verify a la suite : sidecar, fenetre, demo (aucun appel a l'API de production, la liste est dans run_all.mjs)
 [group('quality')]
-verify-all:
-    node .claude/skills/verify/scripts/run_all.mjs
+[positional-arguments]
+verify-all *ARGS:
+    node .claude/skills/verify/scripts/run_all.mjs "$@"
 
 # ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -337,10 +354,10 @@ setup: install build-sidecar
 # Verifier que l'environnement local est pret : sortie vide = rien a signaler
 [group('setup')]
 check:
-    @node --version > /dev/null 2>&1 || echo "⚠️ Node requis (voir devEngines de package.json)"
-    @pnpm --version > /dev/null 2>&1 || echo "⚠️ pnpm requis (version dans devEngines de package.json)"
-    @uv --version > /dev/null 2>&1 || echo "⚠️ uv requis (version dans required-version de sidecar/pyproject.toml)"
-    @rustc --version > /dev/null 2>&1 || echo "⚠️ Rust requis (version dans rust-toolchain.toml)"
+    @command -v node > /dev/null 2>&1 || echo "⚠️ Node requis (voir devEngines de package.json)"
+    @command -v pnpm > /dev/null 2>&1 || echo "⚠️ pnpm requis (version dans devEngines de package.json)"
+    @command -v uv > /dev/null 2>&1 || echo "⚠️ uv requis (version dans required-version de sidecar/pyproject.toml)"
+    @command -v rustc > /dev/null 2>&1 || echo "⚠️ Rust requis (version dans rust-toolchain.toml)"
     @command -v actionlint > /dev/null 2>&1 || echo "⚠️ actionlint requis pour just lint-workflows (winget install rhysd.actionlint)"
     @test -d node_modules || echo "⚠️ Dependances webview absentes, lancer just install-ui"
     @test -d sidecar/.venv || echo "⚠️ Environnement du sidecar absent, lancer just install-sidecar"

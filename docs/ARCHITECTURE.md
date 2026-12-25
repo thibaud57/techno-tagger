@@ -75,7 +75,7 @@ techno-tagger/
 ├── src/                                  # Angular : UI uniquement
 │   ├── app/
 │   │   ├── core/                         # singletons et état, sans écran : sidecar (flux NDJSON, types miroir du contrat), stores (un par domaine du contrat), platform (fenêtre, thème, préférences, mise à jour), i18n, observability
-│   │   ├── shared/                       # wrappers de composants (cf. DESIGN.md § Mapping Composants) et utilitaires d'affichage sans état
+│   │   ├── shared/                       # wrappers de composants (cf. DESIGN.md § Composants) et utilitaires d'affichage sans état
 │   │   ├── features/                     # un dossier par onglet : playlist/, tagging/ (run, arbitrage, rattrapage par URL, récapitulatif), settings/
 │   │   └── demo/                         # shell de la démo, build `demo` seul
 │   ├── assets/icons/                     # SVG Simple Icons : beatport, bandcamp, soundcloud, vlc
@@ -301,7 +301,7 @@ Angular 22 fait d'**OnPush la stratégie de détection de changement par défaut
 - **Typographie** : **Inter**, paquet `@fontsource-variable/inter` embarqué dans le bundle. Aucun CDN de polices, l'application devant s'afficher identiquement hors ligne. Le preset Aura ne déclare aucune `font-family`
 - **Icônes** : **`@primeicons/angular`**, tiré par PrimeNG v22, qui rend des composants standalone en SVG inline et non plus une police avec des classes `pi pi-*`. S'y ajoutent des SVG **Simple Icons** dans `src/assets/icons/` pour les logos Beatport, Bandcamp, SoundCloud et VLC, absents du jeu
 
-Le détail (tokens, scale typographique, mapping composant par composant, conventions de style et anti-patterns) vit dans [DESIGN.md](DESIGN.md).
+Le détail (tokens, scale typographique, rôle des composants et conventions de style) vit dans [DESIGN.md](DESIGN.md).
 
 ### State Management
 
@@ -322,7 +322,7 @@ Trois écrans et des stores à signals ne justifient pas la cérémonie d'un NgR
 
 **Angular Router**, trois onglets lazy-loaded (`/playlist`, `/tagging`, `/settings`) rendus dans un `p-tabs`, l'onglet Tagging portant aussi `/tagging/recap`, le récapitulatif du run affiché, et `/tagging/recap/:runId`, celui d'un run passé, ouvert en lecture seule depuis la rangée « Runs passés » des Réglages. Le lazy-loading évite de charger les trois features au démarrage.
 
-PrimeNG v22 ne fournit **aucun mode router** sur `p-tabs` et `p-tabMenu` a été supprimé de la bibliothèque. L'onglet actif se dérive donc de l'URL et la navigation se déclenche au changement de valeur, soit une dizaine de lignes dans le shell (cf. [DESIGN.md § Mapping Composants](DESIGN.md#mapping-composants)).
+PrimeNG v22 ne fournit **aucun mode router** sur `p-tabs` et `p-tabMenu` a été supprimé de la bibliothèque. L'onglet actif se dérive donc de l'URL et la navigation se déclenche au changement de valeur, soit une dizaine de lignes dans le shell (cf. [DESIGN.md § Composants](DESIGN.md#composants)).
 
 **La barre d'onglets est la barre de titre** (`decorations: false`) : logo et nom à gauche, Playlist et Tagging au centre, Réglages en engrenage, puis les badges (arbitrages, liens à coller, mise à jour) et les boutons de fenêtre (`WindowControlsComponent`) à droite. `data-tauri-drag-region` couvre ce qui n'est pas un contrôle. L'écran bloquant (sidecar absent ou en conflit de version) porte la même barre : sans elle, la fenêtre ne se déplacerait ni ne se fermerait.
 
@@ -344,7 +344,7 @@ Plugins Tauri v2 enregistrés dans `src-tauri/src/lib.rs`, permissions dans `src
 
 Deux réglages ne passent pas par un plugin :
 
-- **`app.security.assetProtocol`** dans `tauri.conf.json`, `enable: true` plus un `scope` restreint au dossier de cache. Sans lui, la webview ne peut pas afficher les pochettes lues sur le disque, que le sidecar ne transporte jamais en base64 dans le flux NDJSON (cf. [DESIGN.md § Mapping Composants](DESIGN.md#mapping-composants)).
+- **`app.security.assetProtocol`** dans `tauri.conf.json`, `enable: true` plus un `scope` restreint au dossier de cache. Sans lui, la webview ne peut pas afficher les pochettes lues sur le disque, que le sidecar ne transporte jamais en base64 dans le flux NDJSON (cf. [DESIGN.md § Composants](DESIGN.md#composants)).
 - **La fenêtre**, dans `tauri.conf.json` : `decorations: false` (la barre d'onglets fait barre de titre, cf. § Navigation), 1280 × 800 à l'ouverture, plancher 1024 × 700 dicté par le jeu de colonnes de la liste d'un run (cf. [DESIGN.md § Layout](DESIGN.md#-layout--espacement)), sans plafond. La taille **n'est pas mémorisée** entre deux lancements : le plugin `window-state` la mémoriserait, il n'est pas retenu au MVP.
 
 ### Structure du Code
@@ -656,7 +656,7 @@ Aucun pour l'application, qui tourne intégralement sur la machine de l'utilisat
 
 **GitHub Actions**, calqué sur techno-scraper : gate qualité complet sur chaque pull request vers `develop` ou `main` (code déjà validé sauté au push de `main` et sur la PR de release), **release-please** sur commits Conventional (tags `v*`), puis build PyInstaller Windows, signature de l'updater et publication de l'installeur dans le même workflow. **Le build est chaîné en `needs:` au job release-please, jamais posé sur `on: push: tags`** : un tag créé par le `GITHUB_TOKEN` ne déclenche aucun workflow, la Release resterait vide sans la moindre erreur. Pipelines, token de GitHub App et pièges : [PRODUCTION.md § Pipelines](PRODUCTION.md#pipelines).
 
-**Branches** : `main`, `develop`, `feature/*` et `hotfix/*`, comme techno-scraper.
+**Branches** : `main`, `develop`, `<type>/<slug>` et `hotfix/<slug>`, comme techno-scraper.
 
 **Distribution** : **dépôt public** et GitHub Releases, installeur Windows + manifeste de l'updater. Les utilisateurs n'étant pas développeurs et n'ayant pas de compte GitHub, c'est le seul canal où le téléchargement et la mise à jour sont anonymes : aucun token à embarquer dans le binaire, aucune manipulation de leur côté. Le dépôt ne contient aucun secret ni aucune ligne de scraping (cf. [ADR-021](adrs/021-visibilite-du-depot.md)).
 
@@ -811,8 +811,8 @@ Plancher du socle qualité (80 % lignes et branches) dans `just test-sidecar` et
 
 ### Exécution
 
-- **Sidecar** : `just test-sidecar` porte la mesure, le seuil et les workers pytest-xdist (`TEST_WORKERS`, 2 par défaut, jamais `auto`), jamais `addopts`. Le fichier de la démo partage un enregistrement de module, d'où `--dist loadfile` (un fichier par worker) ; la raison du choix et son retour à `loadgroup` sont dans le Justfile
-- **Webview** : `restoreMocks`, `unstubGlobals` et `maxWorkers` vivent dans `vitest-base.config.mts` (`runnerConfig` du target `test`), le builder `@angular/build:unit-test` ne les expose pas. Sans isolation par fichier, les specs partagent le DOM et les modules d'un worker : un état créé hors du `TestBed` fuit d'un fichier à l'autre
+- **Sidecar** : `just test-sidecar` porte la mesure, le seuil et les workers pytest-xdist (`TEST_WORKERS`, qui vaut la moitié des cœurs de la machine, au moins 2, et se surcharge par l'environnement), jamais `addopts`. Le fichier de la démo partage un enregistrement de module, d'où `--dist loadfile` (un fichier par worker) ; la raison du choix et son retour à `loadgroup` sont dans le Justfile
+- **Webview** : `restoreMocks`, `unstubGlobals` et `maxWorkers` vivent dans `vitest-base.config.mts` (`runnerConfig` du target `test`), le builder `@angular/build:unit-test` ne les expose pas ; `maxWorkers` lit `TEST_WORKERS`, que `just test-ui` passe dans l'environnement. Sans isolation par fichier, les specs partagent le DOM et les modules d'un worker : un état créé hors du `TestBed` fuit d'un fichier à l'autre
 
 ---
 
@@ -893,6 +893,6 @@ Plancher du socle qualité (80 % lignes et branches) dans `just test-sidecar` et
 - [techno-scraper : ADR-006](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/006-schema-track-normalise.md) : schéma `Track` normalisé, base des champs écrits
 - [techno-scraper : ADR-012](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/adrs/012-normalisation-des-champs-texte-en-sortie.md) : champs texte normalisés par la gateway, `source_title` pour le texte brut
 - [BRAINSTORM.md](BRAINSTORM.md) : vision, features et décisions d'origine
-- [DESIGN.md](DESIGN.md) : design system, tokens, mapping composants et conventions de style
+- [DESIGN.md](DESIGN.md) : design system : fondations, librairies UI et rôle des composants
 - [MusicBrainz Picard : Tag Mapping](https://picard-docs.musicbrainz.org/en/latest/appendices/tag_mapping.html) : conventions retenues pour les clés hors standard
 - [GitHub Actions : Billing](https://docs.github.com/billing/managing-billing-for-github-actions/about-billing-for-github-actions)

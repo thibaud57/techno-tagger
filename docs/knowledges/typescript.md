@@ -1,7 +1,7 @@
 ---
 title: "TypeScript 6 — Typage du frontend"
 version: "6.0.x"
-description: "Référence technique pour TypeScript 6 : contrainte de version dure imposée par Angular 22, nouveaux défauts stricts, unions discriminées et type guards pour le contrat NDJSON."
+description: "Référence technique pour TypeScript 6 : contrainte de version dure imposée par Angular 22, options supprimées, unions discriminées et type guards pour le contrat NDJSON."
 date: "2026-10-09"
 keywords: ["typescript", "angular", "unions-discriminees", "type-guards", "satisfies", "tsgo"]
 scope: ["docs"]
@@ -39,37 +39,34 @@ TypeScript 6 est la dernière version bâtie sur le code JavaScript historique, 
 
 ### Points Importants
 
-- **Installer TypeScript 7 casse le compilateur Angular**, avec des incompatibilités sur les entrées du `compiler-cli`. Ce n'est pas un avertissement de compatibilité, c'est un échec de build
-- **`typescript-eslint` refuse l'installation** avec TypeScript 7 : sa `peerDependency` s'arrête sous `6.1.0`, d'où un `ERESOLVE` au premier `install`
-- La demande d'élargissement de la plage côté Angular **a été fermée `not planned` le 2026-07-09** (angular/angular#69704) : « Supporting TS 7.0, requires a major refactoring of our compiler ». La levée attend TypeScript 7.1, qui doit rendre une API programmatique et dont la beta est sortie le 2026-10-20 (`7.1.0-beta`), puis un `@angular/compiler-cli` et un `typescript-eslint` (typescript-eslint#10940, ouverte au 2026-10-27) qui l'acceptent. Au 2026-10-27, `typescript-eslint` 8.72.1 et `@angular/compiler-cli` gardent tous deux une `peerDependency` TypeScript `<6.1.0` (lue sur npm)
-- **Aucune TypeScript 6.1 ne sortira** (« we do not intend to release a TypeScript 6.1 », blog TypeScript, décembre 2025) : la ligne 6.0 ne reçoit que des patchs, `6.0.3` étant le dernier au 2026-10-09
-- **Ne pas tenter de forcer par un override de résolution** : les deux outils échoueront de façon différée et confuse
+- **TypeScript 7 casse le compilateur Angular et `typescript-eslint`** : la borne reste sous `6.1.0`
+- Suivi de la levée de la borne : [VERSIONS.md § TypeScript](../VERSIONS.md#2-typescript)
 
 ---
 
-## Nouveaux défauts de TypeScript 6
+## Options supprimées par TypeScript 6
 
 ### Description
 
-Un `tsconfig.json` généré par TypeScript 6 n'a plus les mêmes valeurs par défaut qu'en 5.x. Le mode strict n'est plus une option à cocher.
+TypeScript 6 supprime ou déprécie des options et des syntaxes de la ligne 5.x.
 
 ### Exemple
 
-```jsonc
-// Défauts de la version 6, sans les écrire
-{
-  "strict": true,              // était false
-  "module": "esnext",          // était commonjs
-  "target": "es2025",          // était es5
-  "types": [],                 // était : scan automatique de tous les @types
-  "noUncheckedSideEffectImports": true
+```typescript
+// Refusé en TypeScript 6 : module Billing { ... }
+namespace Billing {
+  export const rate = 1;
+}
+
+// La déclaration ambiante d'un module reste acceptée
+declare module 'some-module' {
+  export function doSomething(): void;
 }
 ```
 
 ### Points Importants
 
 - **`alwaysStrict: false` n'est plus autorisé** : le mode strict est obligatoire
-- **`types: []` par défaut** : les types globaux ne sont plus ramassés automatiquement, il faut les déclarer. Un type global qui « disparaît » après montée de version vient de là
 - `--target es5`, `--module amd/umd/systemjs`, `--moduleResolution classic/node10`, `--outFile` et `--downlevelIteration` ont été supprimés ou dépréciés
 - `esModuleInterop: false` et `allowSyntheticDefaultImports: false` ne sont plus acceptés
 - Le mot-clé d'import assertions `assert` est remplacé par `with`
@@ -153,7 +150,7 @@ export function parseLine(line: string): SidecarEvent {
 
 ### Description
 
-Valide la forme d'un littéral tout en conservant ses types littéraux, là où une annotation les élargirait.
+Valide la forme d'un littéral sans lui imposer le type vérifié, là où une annotation l'élargirait. Avec `as const`, les types littéraux sont conservés.
 
 ### Exemple
 
@@ -161,14 +158,14 @@ Valide la forme d'un littéral tout en conservant ses types littéraux, là où 
 const thresholds = {
   floor: 70,
   ceiling: 90,
-} satisfies Record<string, number>;
+} as const satisfies Record<string, number>;
 
-// thresholds.floor est de type 70, pas number
+// thresholds.floor est de type 70 ; sans as const, il serait number
 ```
 
 ### Points Importants
 
-- **`satisfies` vérifie sans élargir**, contrairement à `const x: Type = ...`
+- **`satisfies` seul ne conserve pas les littéraux** d'un objet vérifié contre `Record<string, number>` : écrire `as const satisfies`, la forme du projet pour les tables
 - Utile pour les tables de configuration dont on veut garder les clés exactes
 - Ne remplace pas une validation à l'exécution : c'est du typage statique
 
@@ -185,16 +182,14 @@ Le type-check est distinct du build Angular : il tourne aussi en CI, séparémen
 ### Syntaxe
 
 ```bash
-pnpm exec tsc --noEmit           # type-check seul, usage CI
-pnpm exec tsc -p tsconfig.json   # compile selon une config donnée
-pnpm exec tsc --watch            # recompile en continu
+pnpm exec tsc --noEmit -p tsconfig.app.json           # application
+pnpm exec tsc --noEmit -p tsconfig.spec.json          # tests
+pnpm exec tsc --noEmit -p tsconfig.app.json --watch   # revérifie en continu
 ```
 
 ### Points Importants
 
-- **`--noEmit` est la forme à mettre en CI** : elle vérifie sans produire de fichiers
-- Le build Angular fait son propre type-check, mais un job `tsc --noEmit` échoue plus vite et plus clairement
-- Vitest transpile via esbuild et **n'exécute pas `tsc`** : un test qui passe ne prouve pas que les types sont corrects
+- **`tsconfig.json` ne porte que des `references` (`files: []`)** : sans `-p` vers l'une des deux configs, `tsc --noEmit` ne vérifie aucun fichier de `src/`
 
 ---
 
@@ -205,16 +200,11 @@ pnpm exec tsc --watch            # recompile en continu
 - **Épingler TypeScript dans la plage exigée par Angular** ; la majeure est ignorée dans `dependabot.yml` tant que la borne tient
 - **Modéliser tout le contrat NDJSON en unions discriminées** avec une branche `never` d'exhaustivité
 - **Typer les entrées externes en `unknown`** puis les faire passer par un type guard
-- **Garder un job `tsc --noEmit` en CI**, distinct du build et des tests
-- **Déclarer explicitement les `types` nécessaires** dans `tsconfig.json`, le scan automatique n'ayant plus lieu
 
 ## ❌ Anti-Patterns
 
-- **Monter en TypeScript 7 pour « être à jour »** : le compilateur Angular et typescript-eslint échouent tous les deux
-- **Contourner la borne par un override de résolution de paquets** : l'échec devient différé et opaque
 - **Asserter le retour de `JSON.parse` en type métier** : c'est du typage, pas de la validation
 - **Utiliser `string` comme discriminant** : sans type littéral, aucun narrowing
-- **Compter sur les tests pour attraper une erreur de types** : Vitest ne type-check pas
 - **Copier un `tsconfig.json` d'un projet en TypeScript 5** : plusieurs options qu'il contient n'existent plus
 
 ---

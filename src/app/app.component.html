@@ -102,7 +102,7 @@
         @if (arbitrationCount() > 0) {
           <button
             type="button"
-            class="cursor-pointer"
+            class="cursor-pointer rounded-sm focus-ring-inset"
             data-arbitration-badge
             [attr.aria-label]="'arbitration.reopen' | translate"
             (click)="reopenArbitration()"
@@ -116,7 +116,7 @@
         @if (recoveryCount() > 0) {
           <button
             type="button"
-            class="cursor-pointer"
+            class="cursor-pointer rounded-sm focus-ring-inset"
             data-recovery-badge
             [attr.aria-label]="'tagging.recovery.reopen' | translate"
             (click)="openRecovery()"
@@ -130,7 +130,7 @@
         @if (updateBadgeVisible()) {
           <button
             type="button"
-            class="cursor-pointer"
+            class="cursor-pointer rounded-sm focus-ring-inset"
             data-update-badge
             [attr.aria-label]="'update.reopen' | translate"
             (click)="reopenUpdate()"
@@ -181,4 +181,5 @@
   <app-close-confirmation />
 }
 
+<!-- En bas a droite, la notification recouvre le pied d'une page le temps de sa duree : accepte, sa croix la ferme. -->
 <p-toast position="bottom-right" />

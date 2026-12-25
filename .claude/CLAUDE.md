@@ -13,7 +13,7 @@ Métier : Python (sidecar autonome empaqueté par PyInstaller, protocole NDJSON 
 | [BRAINSTORM.md](../docs/BRAINSTORM.md) | Vision, features | Comprendre le projet et son périmètre |
 | [ARCHITECTURE.md](../docs/ARCHITECTURE.md) | Architecture, contrat NDJSON, ADRs | Décisions techniques, structure |
 | [VERSIONS.md](../docs/VERSIONS.md) | Versions exactes, compatibilité croisée | Dépendances, pièges de packaging |
-| [DESIGN.md](../docs/DESIGN.md) | Design system, mapping composants | Conventions UI |
+| [DESIGN.md](../docs/DESIGN.md) | Design system : fondations, librairies UI, composants | Choisir un token ou un composant |
 | [PRODUCTION.md](../docs/PRODUCTION.md) | Release, distribution, observabilité | Publier, déboguer, gérer un incident |
 | [adrs/](../docs/adrs/) | Architecture Decision Records | Justification des décisions actées |
 | [knowledges/](../docs/knowledges/) | Fiches techniques par techno | Références détaillées par librairie |
@@ -35,9 +35,7 @@ Métier : Python (sidecar autonome empaqueté par PyInstaller, protocole NDJSON 
 ### Workflow Git
 
 Branches : `<type>/<slug>` → `develop` → `main` → tag `vX.Y.Z` (créé par release-please uniquement) | `hotfix/<slug>` → `main`
-Commits : `type(scope): description`, scopes `sidecar | ui | tauri` ou plus fin (`matching`, `playlists`, `files`, `plan`, `cache`, `settings`). Types, merge en squash et dépendances : skill `git-ops`
-
-**Le titre d'une PR `develop → main` doit être `feat:`, `fix:` ou `feat!:`** : le squash-merge en fait le message lu par release-please. Un titre hors convention ne produit ni tag ni build, donc aucune mise à jour distribuée, et rien ne le signale.
+Commits : `type(scope): description`, scopes dans [PRODUCTION.md § Convention Commits](../docs/PRODUCTION.md#convention-commits)
 
 > Politique de tag, checklist release, flux hotfix : [PRODUCTION.md](../docs/PRODUCTION.md)
 
@@ -53,6 +51,6 @@ Commits : `type(scope): description`, scopes `sidecar | ui | tauri` ou plus fin 
 | `dev-server` | Lance l'app, la webview seule ou le sidecar en CLI (`just dev` / `dev-ui` / `dev-demo` / `dev-sidecar` / `stop`) |
 | `quality-check` | Lint, typage, tests sur les trois zones (`just lint` / `typecheck` / `test` / `build-demo`), réenregistrement de la démo web (`just record-demo`) |
 | `setup-ops` | Installation et diagnostic (`just check` / `install` / `setup` / `build-sidecar`) |
-| `git-ops` | Branches, commits Conventional, PR, versionnement. Invocation explicite uniquement |
+| `git-ops` | Branches, commits, versionnement. Invocation explicite uniquement |
 
 > Recettes complètes : `just --list` ou voir le [Justfile](../Justfile).

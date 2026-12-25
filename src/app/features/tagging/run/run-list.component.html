@@ -8,7 +8,6 @@
   [virtualScrollItemSize]="ROW_HEIGHT"
   [virtualScrollOptions]="SCROLLER_OPTIONS"
   [pt]="tablePt()"
-  class="text-sm"
 >
   <ng-template #header>
     <tr>
@@ -33,11 +32,9 @@
       @case ("track") {
         @let track = item.row;
         @let open = item.open;
-        <!-- Ligne actionnable atteignable au clavier, Entree ou Espace comme le clic. Anneau du
-             preset (1px primary) recopie en classes, vers l'interieur : la table defile et rognerait un
-             anneau exterieur. -->
+        <!-- Ligne actionnable atteignable au clavier, Entree ou Espace comme le clic. -->
         <tr
-          class="h-14 transition-colors focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-primary data-arbitrable:cursor-pointer data-arbitrable:not-data-shown:hover:bg-primary/8 data-recoverable:cursor-pointer data-recoverable:not-data-shown:hover:bg-primary/8 data-shown:bg-highlight"
+          class="h-14 focus-ring-inset transition-colors data-arbitrable:cursor-pointer data-arbitrable:not-data-shown:hover:bg-primary/8 data-recoverable:cursor-pointer data-recoverable:not-data-shown:hover:bg-primary/8 data-shown:bg-highlight"
           [attr.data-shown]="open ? '' : null"
           [attr.data-arbitrable]="track.arbitrable ? '' : null"
           [attr.data-recoverable]="track.recoverable ? '' : null"
@@ -73,6 +70,7 @@
           </td>
           <td>
             <app-truncated-text [text]="track.mainLine" />
+            <!-- Nom du fichier en sous-texte plutot qu'en colonne : c'est la requete quand les tags manquent. -->
             <app-truncated-text class="text-xs text-muted-color" [text]="track.fileName" />
           </td>
           <td>
@@ -98,6 +96,7 @@
               <app-no-value />
             }
           </td>
+          <!-- Trois nombres : un score seul cacherait lequel des deux fait tomber le morceau en zone grise. -->
           <td class="text-right tabular-nums">
             @if (track.scores; as scores) {
               <span class="block">{{ scores.average }}</span>
@@ -112,7 +111,7 @@
             }
           </td>
           <td>
-            <!-- Le motif du non resolu au survol. -->
+            <!-- Libelle d'echec generique, motif au survol : nommer chaque motif elargirait la colonne Etat. -->
             <span
               class="inline-flex items-center gap-2"
               [pTooltip]="(track.reason | reasonText | async) || undefined"

@@ -5,7 +5,7 @@ import { FADE_IN } from "../../utils/motion"
 
 import { IconComponent } from "./icon.component"
 
-/** Pochette en trois etats, jamais deux : image, squelette, cadre neutre (DESIGN.md § Mapping Composants). */
+/** Pochette en trois etats, jamais deux : image, squelette, cadre neutre (DESIGN.md § Composants). */
 @Component({
   selector: "app-artwork",
   imports: [Skeleton, IconComponent],

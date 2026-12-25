@@ -45,7 +45,7 @@ const ROLLED_BACK: StateStyle = {
   icon: "undo",
   label: "tagging.state.rolledBack",
 }
-/** Issues positives, toutes vertes : c'est le libelle qui porte la voie. */
+/** Issues positives, toutes vertes : le libelle porte la voie, un glyphe ne se decode pas assez vite en table dense et un « Auto », que personne n'a regarde, est le mauvais match le plus probable. */
 const RESOLVED: Record<TrackResolution, StateStyle> = {
   auto: { severity: "success", icon: "check", label: "tagging.state.auto" },
   arbitration: { severity: "success", icon: "check", label: "tagging.state.arbitrated" },

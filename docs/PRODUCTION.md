@@ -33,7 +33,7 @@ Ce qui distingue ce projet d'une API : **il n'y a pas de consommateur de contrat
 hotfix/<slug> → main → tag vX.Y.Z → build + GitHub Release → updater             (flux hotfix)
 ```
 
-`main` = branche d'intégration de production : ce qui y est mergé est **candidat**, mais **c'est le tag qui construit et publie**. `develop` = branche d'intégration où s'accumulent les features. Branches de travail et types : convention Git commune (CLAUDE.md user § Git & intégration), `<type>/<slug>` et `feat/<feature-slug>` pour un epic.
+`main` = branche d'intégration de production : ce qui y est mergé est **candidat**, mais **c'est le tag qui construit et publie**. `develop` = branche d'intégration où s'accumulent les features. Branches de travail et types : convention Git commune (CLAUDE.md user § Git & intégration).
 
 ### Flux Release
 
@@ -41,11 +41,11 @@ hotfix/<slug> → main → tag vX.Y.Z → build + GitHub Release → updater    
 |-------|--------|---------------|-------------|
 | Développement | `<type>/<slug>` | Local (`tauri dev`, binaire de `just build-sidecar`) | Manuel |
 | Validation qualité | `<type>/<slug>` → PR | CI (GitHub Actions) | PR vers `develop` : Ruff + Mypy + pytest, lint + typecheck + Vitest, `just build-sidecar` + `just smoke-sidecar` puis `cargo clippy --locked -- -D warnings` + `cargo fmt --check` |
-| Intégration | `develop` | Local | Squash-merge `<type>/<slug>` → `develop` (`gh pr merge <n> --squash --delete-branch`) |
-| Intégration prod | `main` | Aucune publication | Squash-merge `develop` → `main` (lot de features prêt), sans `--delete-branch` ; la CI complète de cette PR teste l'état combiné de `develop` |
+| Intégration | `develop` | Local | Squash-merge `<type>/<slug>` → `develop` (`gh pr merge <n> --squash --body "" --delete-branch`) |
+| Intégration prod | `main` | Aucune publication | Squash-merge `develop` → `main` (lot de features prêt) ; la CI complète de cette PR teste l'état combiné de `develop` |
 | PR release (CHANGELOG + bump) | `release-please--branches--main--*` | - | Auto à chaque push sur `main` (release-please) |
 | Tag + **build + publication** | - | Distribution (GitHub Releases) | Merge de la PR release-please → tag `vX.Y.Z` → job de build **chaîné** (cf. § Pipelines) |
-| Resync develop | `develop` | Local | Back-merge `main` → `develop` en local puis push, après tag (GitHub n'offre que le squash) |
+| Resync develop | `develop` | - | Merge de `main` dans `develop` côté serveur (API de GitHub), après le tag ou une promotion sans release |
 
 ### Flux Hotfix
 
@@ -54,7 +54,7 @@ hotfix/<slug> → main → tag vX.Y.Z → build + GitHub Release → updater    
 | Correctif | `hotfix/<slug>` depuis `main` | Local | Manuel |
 | Intégration prod | `main` | - | Squash-merge `hotfix/<slug>` → `main` (PR titrée `fix:`, `--delete-branch`) |
 | Tag + **build + publication** | - | Distribution | Merge de la PR release-please (bump PATCH) → tag → build chaîné |
-| Resync develop | `develop` | Local | Back-merge `main` → `develop` en local puis push, après tag (GitHub n'offre que le squash) |
+| Resync develop | `develop` | - | Merge de `main` dans `develop` côté serveur (API de GitHub), après le tag |
 
 > ⚠️ **Un hotfix n'atteint l'utilisateur qu'au prochain lancement de son application.** L'updater vérifie au démarrage, ou quand l'utilisateur lance la recherche depuis Réglages > Administration : quelqu'un qui laisse l'app ouverte sans y penser, ou qui ne la rouvre pas de la semaine, reste sur la version cassée. Il n'existe aucun canal pour forcer une mise à jour, ni pour savoir qui l'a prise. C'est la différence structurelle avec une API, où un déploiement corrige tout le monde d'un coup.
 
@@ -67,7 +67,7 @@ Scope conseillé = la zone ou le module concerné : `sidecar`, `ui`, `tauri`, ou
 | Type | Usage | release-please |
 |------|-------|----------------|
 | `feat` | Nouvelle feature visible (`feat(playlists): support M3U8 étendu`) | **MINOR bump** |
-| `feat!` | Schéma de rapport ou de plan de run incompatible (footer `BREAKING CHANGE:` accepté aussi) | **MAJOR bump** |
+| `feat!` | Schéma de rapport ou de plan de run incompatible | **MAJOR bump** |
 | `fix` | Correction (parsing, scoring, écriture de tags, interface), montée de dépendance à livrer (`fix(deps)`), annulation d'un changement livré | **PATCH bump** |
 | `docs` | Documentation uniquement (docs/, ADRs, README) | skip |
 | `refactor` | Refactoring sans changement de comportement | skip |
@@ -75,7 +75,7 @@ Scope conseillé = la zone ou le module concerné : `sidecar`, `ui`, `tauri`, ou
 | `ci` | Workflows GitHub Actions | skip |
 | `chore` | Outillage, dépendances montées par Dependabot (`chore(deps)`), config Tauri | skip |
 
-> ⚠️ **PR `develop → main`** : le squash-merge crée 1 commit sur `main` portant le **titre de la PR** comme message. Titre obligatoirement `feat:` / `fix:` / `feat!:`, sinon release-please skip → pas de PR de release → pas de tag → **pas de build, donc aucune mise à jour distribuée**. Dépôt en squash seul : commit = titre de la PR, corps vide. Forcer une version : `gh pr merge <n> --squash --body "Release-As: X.Y.Z"`.
+> ⚠️ **PR `develop → main`** : sa description est le seul bloc `BEGIN_COMMIT_OVERRIDE` / `END_COMMIT_OVERRIDE`, une ligne par PR mergée dans `develop` (son titre suivi de `(#<numéro>)`), base du CHANGELOG et de la version. Sans ligne `feat:`, `fix:` ni breaking : pas de PR de release, pas de tag, **pas de build, donc aucune mise à jour distribuée**. Dépôt en squash seul (titre de la PR, corps vide) ; un hotfix se titre `fix:`. Forcer une version : `Release-As: X.Y.Z` en dernière ligne du bloc, après une ligne vide (PR mergée directement dans `main` : `gh pr merge <n> --squash --body "Release-As: X.Y.Z"`).
 
 ## Propagation de la version
 
@@ -113,7 +113,7 @@ Quatre fichiers portent un numéro de version, pour une seule vérité :
 - [ ] **Smoke test d'installation** sur une machine ou une VM propre : l'installeur passe, l'application démarre, le sidecar répond, et `F5`, `Ctrl+R`, `Ctrl+O`, `Ctrl+U` comme le clic droit restent sans effet (un rechargement relancerait un second sidecar)
 - [x] **Smoke test de mise à jour** : depuis une installation en version N-1, l'updater propose, télécharge, installe et relance, **et le sidecar a bien changé de version** (cf. § Remplacement du sidecar à la mise à jour). Premier passage le 2026-10-21, 0.10.0 → 0.11.0, sur le poste de développement et chez un utilisateur réel
 - [ ] Un run réel de bout en bout : playlist → arbitrage → écriture → rapport
-- [ ] Back-merge `main → develop` (fait redescendre le bump de version + le CHANGELOG)
+- [ ] Resync `develop` (fait redescendre le bump de version et le CHANGELOG)
 
 > **Politique de tagging** : les tags sont créés par release-please au merge de la PR de release, jamais à la main : **le tag est ce qui construit et publie**. Les merges `<type>/<slug> → develop` et `develop → main` ne produisent aucun artefact.
 
@@ -203,7 +203,7 @@ Deux états de l'application, pas des branches ni des serveurs, plus la démo we
 |-----|-------|--------|---------|------------------|
 | Développement | `tauri dev` en local | `develop`, `<type>/<slug>` | Binaire de `just build-sidecar`, exigé dès la compilation | Non |
 | Distribution | Installeur GitHub Releases | `main` (tags uniquement) | Binaire PyInstaller empaqueté, signature de l'updater en CI | Oui, au tag (cf. § Pipelines) |
-| Démo web | `https://demo-techno-tagger.thibaud-geisler.com` | `main` (tags uniquement ; Dokploy relit `demo/compose.yaml` sur `main` à chaque redéploiement) | Aucun : image statique, le métier est rejoué depuis un scénario enregistré | Oui, au tag (job `demo`, cf. § Pipelines) |
+| Démo web | `https://demo-techno-tagger.thibaud-geisler.com` | `main` (tags uniquement) | Aucun : image statique, le métier est rejoué depuis un scénario enregistré | Oui, au tag (job `demo`, cf. § Pipelines) |
 
 Pas de staging : sans serveur ni base, il n'y a rien à déployer entre les deux. Le rôle du staging est tenu par la **VM propre** du smoke test d'installation. La démo n'en a pas non plus : son image est construite, lancée en lecture seule et sondée à chaque PR (job `demo-image`) ; le retour arrière est un changement de variable (cf. § Rollback).
 
@@ -310,7 +310,7 @@ Il n'y a **rien à faire redescendre côté application** : aucun serveur ne la 
 
 **Démo web** : un vrai retour arrière est possible, sans rebuild ni commit.
 1. Dans Dokploy, onglet Environment du compose de la démo, poser `DEMO_IMAGE` sur la version précédente (`…-demo:X.Y.Z`, `ghcr.io/<owner>/techno-tagger-demo`).
-2. **Redeploy** : immédiat, l'image `X.Y.Z` existe déjà sur GHCR.
+2. **Rebuild** : immédiat, l'image `X.Y.Z` existe déjà sur GHCR.
 3. Publier le correctif (`hotfix/<slug>`, nouveau tag `PATCH`), puis **remettre `DEMO_IMAGE` sur `latest`**.
 
 > ⚠️ Tant que `DEMO_IMAGE` reste épinglée, la release suivante redéploie la vieille version, sans alerte. C'est pourquoi la Checklist Release vérifie qu'elle vaut `latest` avant le tag.
@@ -325,7 +325,7 @@ Configuration posée le 2026-10-26 avec la release 1.1.0. Procédure d'origine p
 
 - **DNS** : un enregistrement `demo-techno-tagger` de même cible que l'apex du domaine
 - **Dokploy** : projet `Techno Tagger`, environment par défaut `production`, service Compose `techno-tagger-demo` depuis GitHub (branche `main`, fichier `demo/compose.yaml`). **Isolated Deployment** activé, **déploiement automatique coupé** (la CI déclenche), `DEMO_IMAGE` sur `latest` (onglet Environment), domaine `demo-techno-tagger.thibaud-geisler.com` vers le service `demo` sur le port `8080` en HTTPS Let's Encrypt, **aucun middleware d'en-têtes** attaché
-- **Premier déploiement par le bouton Deploy**, une fois l'image publiée : le redéploiement de la CI relance le compose déjà cloné sans cloner le dépôt et échoue en « Compose file not found » sur un service jamais déployé (relevé le 2026-10-26)
+- **Premier déploiement par le bouton Deploy**, une fois l'image publiée
 - **GHCR** : le paquet de la démo doit être **public** pour que Dokploy le tire sans identifiants (relevé public à l'issue du premier run, 2026-10-26). S'il naît privé, le passer en public puis relancer le job `demo`
 - **Sonde de disponibilité externe** (le service déjà utilisé pour le portfolio) : requête HTTP sur `https://demo-techno-tagger.thibaud-geisler.com/healthz` toutes les 5 minutes, alerte email au changement d'état. Elle ne surveille pas l'échéance du certificat, option payante du service (relevé le 2026-10-26). Pour éprouver la chaîne d'alerte, pointer la sonde sur `/nope.js` (404) : une route sans extension ne convient pas, la démo y répond `index.html` en `200`
 - **Portfolio** (dans son dépôt) : le bouton « Voir la démo » ouvre un nouvel onglet (`target="_blank" rel="noopener noreferrer"`), sans `?lang` (la langue du navigateur décide) ; les pages `/fr/contact` et `/en/contact` ciblées par le bandeau existent ; les cookies du portfolio restent **sans attribut `Domain=`**, un cookie posé sur le domaine parent serait lisible par le sous-domaine de la démo
@@ -434,7 +434,6 @@ Items one-shot après la première Release publiée, nécessitant qu'elle soit a
 
 > ✅ **Toute mise à jour touchant le packaging se valide par un build complet**, pas par une CI verte : c'est `tauri build` et l'installeur qui cassent, pas les tests unitaires.
 > ❌ **Ne jamais bumper Tauri et le runtime Python dans la même PR** : les deux touchent l'empaquetage, un échec de build ne dirait plus lequel accuser.
-> ⚠️ **Un lot purement `chore:` ne publie rien** : `chore` n'est pas une unité releasable, donc pas de tag et pas de build. Titrer la PR `develop → main` en `fix:` quand le lot corrige une CVE ou une régression, ou forcer via `Release-As: X.Y.Z`.
 
 ## Plateforme d'hébergement
 
@@ -505,13 +504,13 @@ La démo ne contient aucune donnée réelle (bibliothèque fictive) et ne peut a
 
 **En-têtes** : posés par nginx depuis `demo/headers.conf`, que la CI et le test de cohérence lisent aussi. Le fichier est inclus avec `always` dans chaque `location` : un `add_header` de `location` efface ceux du serveur, sans `always` les 4xx n'en portent aucun. Contenu : CSP restrictive (`default-src 'self'`, `connect-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`), `X-Robots-Tag: noindex`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`. `style-src 'unsafe-inline'` est exigé par les styles que PrimeNG pose à l'exécution ; le risque résiduel est une injection CSS, sans donnée à exfiltrer ; `script-src 'self'` sans inline ferme le reste.
 
-**Point d'entrée du VPS** : son middleware d'en-têtes, appliqué à tous les sites, ajoute HSTS et remplace par ses propres valeurs `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` et `Permissions-Policy`, équivalentes à celles de nginx au 2026-10-26. La CSP et `X-Robots-Tag` restent celles de nginx seul. **Aucun middleware d'en-têtes** n'est attaché au domaine de la démo : celui du portfolio porte une CSP qui autorise d'autres origines et remplacerait celle de la démo, sans que la vérification locale le voie. La CSP vue en ligne doit être celle de `headers.conf`.
+**Point d'entrée du VPS** : son middleware d'en-têtes, appliqué à tous les sites, ajoute HSTS et remplace par ses propres valeurs `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` et `Permissions-Policy`, équivalentes à celles de nginx sauf `Permissions-Policy`, qui autorise `microphone=(self)` (relevé le 2026-12-23). La CSP et `X-Robots-Tag` restent celles de nginx seul. **Aucun middleware d'en-têtes** n'est attaché au domaine de la démo : il remplacerait ceux de nginx, sans que la vérification locale le voie. La CSP vue en ligne doit être celle de `headers.conf`.
 
-**CORS** : sans objet, la démo ne sert aucune API (`connect-src 'self'`). **Rate limiting** : celui du point d'entrée du VPS, déjà appliqué à tout hôte, dont les valeurs vivent dans la configuration de l'hébergement, hors de ce dépôt. Aucun middleware de plus sur ce domaine, il compterait double.
+**CORS** : sans objet, la démo ne sert aucune API (`connect-src 'self'`). **Rate limiting** : celui du point d'entrée du VPS, déjà appliqué à tout hôte, dont les valeurs vivent dans la configuration de l'hébergement, hors de ce dépôt. Le reposer sur ce domaine le compterait double.
 
 | Isolation | Réglage | Garde |
 |---|---|---|
-| Réseau | **Isolated Deployment** de Dokploy | Hors fichier : vérifié à la mise en place |
+| Réseau | **Isolated Deployment** de Dokploy (déprécié depuis la 0.30.0) | Hors fichier : vérifié à la mise en place |
 | Système de fichiers | `read_only: true`, `tmpfs` sur `/tmp` (16 Mo) | Test de cohérence |
 | Privilèges | `cap_drop: [ALL]`, `no-new-privileges:true`, utilisateur non-root de l'image (UID 101) | Test de cohérence ; UID vérifié par `demo-image` |
 | Ressources | `pids_limit: 64`, `mem_limit: 128m`, `cpus: "0.5"` | `pids_limit` : test de cohérence |
@@ -525,7 +524,7 @@ Le redéploiement de la CI relance le compose cloné au dernier Deploy, sans rel
 
 | Outil | Scope | Fréquence | Config |
 |-------|-------|-----------|--------|
-| Dependabot | `npm`, `uv`, `cargo`, `github-actions`, `docker` | Mensuelle, sécurité à l'alerte | PRs de version vers `develop` ; PRs de sécurité vers `main`, retitrées `fix(deps):` avant le merge quand le correctif se livre ; Dependabot reste en `chore(deps)`, une montée à livrer s'écrit `fix(deps)` |
+| Dependabot | `npm`, `uv`, `cargo`, `github-actions`, `docker` | Mensuelle, sécurité à l'alerte | PRs de version vers `develop` ; PRs de sécurité vers `main` |
 | CI | Toutes les PRs Dependabot | À chaque PR | Même gate qualité que les PRs humaines |
 | `just audit` | `pnpm audit --audit-level=high` sur `src/`, `uv audit` sur `sidecar/` | À chaque PR de code (`audit-ui`, `audit-sidecar`), et en local avant chaque release | **Non bloquant** en CI, une CVE publiée en amont ne doit pas figer une PR sans rapport ; la Checklist Release oblige à lire le résultat. `src-tauri/` non couvert, `cargo audit` exigerait une installation à part |
 
