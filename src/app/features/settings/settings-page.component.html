@@ -63,7 +63,7 @@
                      ne se voit qu'au premier run, sur les 403 de l'API. -->
                     <button
                       type="button"
-                      class="cursor-pointer text-muted-color"
+                      class="-m-1 cursor-pointer rounded-sm p-1 text-muted-color focus-ring-inset"
                       [attr.aria-label]="
                         (masked() ? 'settings.api.key.show' : 'settings.api.key.hide') | translate
                       "
@@ -189,7 +189,7 @@
       @case ("interface") {
         <div class="settings-rows">
           <app-settings-row>
-            <label rowLabel pLabel for="language-select">{{
+            <label rowLabel pLabel class="text-sm" for="language-select">{{
               "settings.interface.language.label" | translate
             }}</label>
 
@@ -339,16 +339,18 @@
           </app-settings-row>
 
           <app-settings-row>
-            <label rowLabel pLabel for="past-run-select">{{
+            <label rowLabel pLabel class="text-sm" for="past-run-select">{{
               "settings.admin.pastRuns.label" | translate
             }}</label>
 
             <!-- Aucune largeur figee : le select remplit la colonne du controle et coupe le dossier.
-             `contain` : sans lui, un dossier long elargirait la colonne. -->
+             `contain` : sans lui, un dossier long elargirait la colonne. `appendTo` : la liste,
+             plus large que la section au plancher de la fenetre, la ferait defiler de cote. -->
             <p-select
               rowControl
               class="w-full min-w-0 contain-inline-size"
               size="small"
+              appendTo="body"
               data-field="past-run"
               inputId="past-run-select"
               [formField]="pastFields.runId"
