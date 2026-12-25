@@ -2,7 +2,7 @@
 
 Aucun test ne consomme le quota de techno-scraper ni ne pollue le projet Sentry :
 le client HTTP se mocke par le `MockTransport` natif d'httpx2, `respx` et
-`pytest-httpx` ne supportant pas ce fork (cf. VERSIONS.md § Conflits Potentiels).
+`pytest-httpx` ne supportant pas ce fork (cf. VERSIONS.md § Contraintes croisées).
 
 `unit/` teste un module isole, `integration/` fait dialoguer plusieurs modules,
 protocole NDJSON de bout en bout compris. Ce fichier ne garde que les fixtures

@@ -19,7 +19,7 @@ Deux autres frontières relèvent du même sujet, et le rendent plus lourd que l
 - Le **plan de run et les rapports** sont relus depuis le disque, y compris ceux écrits par une version antérieure de l'application. L'[ADR-018](018-versionnement-plan-de-run.md) impose une politique de migration, et la commande `load_run` en est le point d'entrée.
 - Les **réponses de techno-scraper** ne sont figées par aucun lockfile. L'API peut évoluer entre deux runs sans qu'aucune dépendance ne bouge, ce qui fait de la validation de ses réponses une protection contre l'API elle-même.
 
-Le contexte de packaging pèse sur le choix. Le sidecar est empaqueté par PyInstaller et distribué sans signature de code, sous une contrainte de budget nul. `rapidfuzz` est aujourd'hui la seule extension native de la stack, et [VERSIONS.md](../VERSIONS.md#conflits-potentiels) documente déjà deux modes de panne qui n'apparaissent que dans le binaire figé, sur `keyring` et sur `sentry-sdk`.
+Le contexte de packaging pèse sur le choix. Le sidecar est empaqueté par PyInstaller et distribué sans signature de code, sous une contrainte de budget nul. `rapidfuzz` est aujourd'hui la seule extension native de la stack, et [VERSIONS.md](../VERSIONS.md#contraintes-croisées) documente déjà deux modes de panne qui n'apparaissent que dans le binaire figé, sur `keyring` et sur `sentry-sdk`.
 
 ---
 
@@ -118,6 +118,6 @@ La frontière entre `BaseModel` et `dataclass` est le point à tenir dans la dur
 
 Deux réglages ne sont pas symétriques et ne doivent pas être uniformisés par souci de cohérence : `extra="forbid"` sur les commandes, parce qu'un champ inconnu venu de l'interface est un bug du contrat, et `extra="ignore"` sur les réponses de l'API, parce qu'un champ ajouté en amont ne doit pas casser un run.
 
-**Mise à jour 2026-10-23** : la borne basse de `pydantic>=2.13.5,<3` citée dans la décision a depuis été relevée, `sidecar/pyproject.toml` pose `>=2.14.0`. La version courante vit dans [VERSIONS.md § Pydantic](../VERSIONS.md#3-pydantic).
+**Mise à jour 2026-10-23** : la borne basse de `pydantic>=2.13.5,<3` citée dans la décision a depuis été relevée, `sidecar/pyproject.toml` pose `>=2.14.0`. La version courante vit dans [VERSIONS.md § Vue d'ensemble](../VERSIONS.md#vue-densemble).
 
-Détail technique et exemples dans [knowledges/pydantic.md](../knowledges/pydantic.md), versions et compatibilité dans [VERSIONS.md § Pydantic](../VERSIONS.md#3-pydantic).
+Détail technique et exemples dans [knowledges/pydantic.md](../knowledges/pydantic.md), versions et compatibilité dans [VERSIONS.md § Pydantic](../VERSIONS.md#pydantic).
