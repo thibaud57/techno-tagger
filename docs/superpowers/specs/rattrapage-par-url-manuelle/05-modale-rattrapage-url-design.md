@@ -23,7 +23,7 @@ Exclut la modale de confirmation d'écriture (sub-project 10 de `ecriture-des-ta
 
 ## Dependencies
 
-- `04-service-rattrapage-ui-design.md` (statut: implemented) : `urlRecoveryProgress`, `urlRecoveryBusy`, `urlRecoveryErrors`, `recoverableTracks`, `resolveByUrl` sur `SidecarService`.
+- `04-service-rattrapage-ui-design.md` : `urlRecoveryProgress`, `urlRecoveryBusy`, `urlRecoveryErrors`, `recoverableTracks`, `resolveByUrl` sur `SidecarService`.
 
 ## Références de design
 

@@ -23,7 +23,7 @@ Exclut tout composant et tout libellé (sub-project 05), la garde de fermeture (
 
 ## Dependencies
 
-- `03-protocole-ndjson-rattrapage-design.md` (statut: implemented) : commande `resolve_by_url`, `progress` de phase `url_recovery` à l'ouverture et après chaque geste, erreurs portant `command` et `params.track_id`, miroir `ResolveByUrlCommand` dans `protocol.ts`.
+- `03-protocole-ndjson-rattrapage-design.md` : commande `resolve_by_url`, `progress` de phase `url_recovery` à l'ouverture et après chaque geste, erreurs portant `command` et `params.track_id`, miroir `ResolveByUrlCommand` dans `protocol.ts`.
 
 ## Files touched
 

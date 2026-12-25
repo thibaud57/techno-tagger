@@ -23,7 +23,7 @@ Exclut l'appel réseau (sub-project 02), l'enchaînement Beatport puis Bandcamp 
 
 ## Dependencies
 
-- `02-client-techno-scraper-design.md` (statut: implemented) : fournit `TrackCandidate` et `Credit`, les candidats que ce module score.
+- `02-client-techno-scraper-design.md` : fournit `TrackCandidate` et `Credit`, les candidats que ce module score.
 
 ## Files touched
 

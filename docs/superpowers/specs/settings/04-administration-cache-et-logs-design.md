@@ -28,8 +28,8 @@ Il exclut l'envoi d'un rapport (Feature 9) et toute permission Tauri nouvelle.
 
 ## Dependencies
 
-- `01-protocole-ndjson-reglages-design.md` (statut: draft) : `get_cache_size`, `clear_cache` et leurs refus (`phase_busy`, `run_not_written`) ; `SidecarService.cacheSize`, `cacheCleared`, `logFile`, `loadCacheSize()`, `clearCache()`.
-- `02-langue-et-signal-sonore-design.md` (statut: draft) : menu latéral, section `admin`, `mountWith(overrides, section)` dans la spec de la page.
+- `01-protocole-ndjson-reglages-design.md` : `get_cache_size`, `clear_cache` et leurs refus (`phase_busy`, `run_not_written`) ; `SidecarService.cacheSize`, `cacheCleared`, `logFile`, `loadCacheSize()`, `clearCache()`.
+- `02-langue-et-signal-sonore-design.md` : menu latéral, section `admin`, `mountWith(overrides, section)` dans la spec de la page.
 
 ## Références de design
 

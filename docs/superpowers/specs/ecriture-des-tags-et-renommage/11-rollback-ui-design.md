@@ -23,10 +23,10 @@ Exclut le rollback côté sidecar (06), le store et les commandes (08), les autr
 
 ## Dependencies
 
-- `06-rollback-sidecar-design.md` (statut: implemented) : chaînage des runs annulables, échec `name_taken`, pochettes et commentaires non restaurés
-- `08-service-ecriture-ui-design.md` (statut: implemented) : `rollback(runId, trackId?)`, `loadRollbackTarget()`, `rollingBack`, `rollbackFinished`, `rollbackTarget`, `errorFor("rollback", "get_rollback_target")`, toast de fin
-- `09-ligne-depliee-avant-apres-design.md` (statut: implemented) : `TrackDetailComponent` sous la ligne dépliée, `RunListComponent` à chevron
-- `10-confirmation-et-ecriture-ui-design.md` (statut: implemented) : `ConfirmationService` racine, `p-confirmdialog` de la page Tagging, barre d'écriture, `committed`, message d'échec d'écriture, bouton d'action unique, `filesBusy`, icône `refresh`, clé `tagging.blocked.restoring`
+- `06-rollback-sidecar-design.md` : chaînage des runs annulables, échec `name_taken`, pochettes et commentaires non restaurés
+- `08-service-ecriture-ui-design.md` : `rollback(runId, trackId?)`, `loadRollbackTarget()`, `rollingBack`, `rollbackFinished`, `rollbackTarget`, `errorFor("rollback", "get_rollback_target")`, toast de fin
+- `09-ligne-depliee-avant-apres-design.md` : `TrackDetailComponent` sous la ligne dépliée, `RunListComponent` à chevron
+- `10-confirmation-et-ecriture-ui-design.md` : `ConfirmationService` racine, `p-confirmdialog` de la page Tagging, barre d'écriture, `committed`, message d'échec d'écriture, bouton d'action unique, `filesBusy`, icône `refresh`, clé `tagging.blocked.restoring`
 
 ## Références de design
 

@@ -23,7 +23,7 @@ Exclut la page qui porte la table, le choix du dossier, le lancement et la progr
 
 ## Dependencies
 
-- `08-service-sidecar-tagging-design.md` (statut: implemented) : fournit `TaggingTrack` et les signaux du run, que la page passera à ce composant.
+- `08-service-sidecar-tagging-design.md` : fournit `TaggingTrack` et les signaux du run, que la page passera à ce composant.
 
 ## Références de design
 

@@ -24,9 +24,9 @@ Ce sub-project expose dans le contrat NDJSON le domaine des sub-projects 01 à 0
 
 ## Dependencies
 
-- `01-plan-run-sidecar-design.md` (statut: draft) : `PlanRecorder`, `RunPlan.opened`, `plan_dir`, `load_plan`, `RunPlanUnreadableError`, `CurrentRun.plan`, `CurrentRun.abandon` et `_open_plan(..., started_at=...)`, pour rebrancher le plan d'un run repris et abandonner celui d'un run remplacé.
-- `02-reprise-run-sidecar-design.md` (statut: draft) : `detect_interrupted` (avec `active_run_id`), `InterruptedRun`, `UnreadablePlan`, `find_plan`, `discard_plan`, `reopen_run` (qui lève `TaggingFolderUnreadableError` sur un dossier sans audio), `PlanThresholds.to_matching` et `resolve_run` sélectif, qui font la reprise elle-même.
-- `03-rapport-re-tagging-sidecar-design.md` (statut: draft) : `CurrentRun.report`, `load_tagging_report`, `TaggingReportUnreadableError`, `TaggingReport` (dont `TaggingReportTrack.system`), `list_reports` et `index_path`, que `run_finished` et les runs passés lisent.
+- `01-plan-run-sidecar-design.md` : `PlanRecorder`, `RunPlan.opened`, `plan_dir`, `load_plan`, `RunPlanUnreadableError`, `CurrentRun.plan`, `CurrentRun.abandon` et `_open_plan(..., started_at=...)`, pour rebrancher le plan d'un run repris et abandonner celui d'un run remplacé.
+- `02-reprise-run-sidecar-design.md` : `detect_interrupted` (avec `active_run_id`), `InterruptedRun`, `UnreadablePlan`, `find_plan`, `discard_plan`, `reopen_run` (qui lève `TaggingFolderUnreadableError` sur un dossier sans audio), `PlanThresholds.to_matching` et `resolve_run` sélectif, qui font la reprise elle-même.
+- `03-rapport-re-tagging-sidecar-design.md` : `CurrentRun.report`, `load_tagging_report`, `TaggingReportUnreadableError`, `TaggingReport` (dont `TaggingReportTrack.system`), `list_reports` et `index_path`, que `run_finished` et les runs passés lisent.
 
 ## Files touched
 

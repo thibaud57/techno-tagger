@@ -23,8 +23,8 @@ Exclut toute règle métier : l'écran affiche ce qu'il reçoit et émet des com
 
 ## Dependencies
 
-- `05-cablage-i18n-design.md` (statut: implemented) : fournit ngx-translate et les fichiers de langue que cet écran enrichit.
-- `06-service-sidecar-angular-design.md` (statut: implemented) : fournit `SidecarService`, ses signaux (dont `ready` et `extracting`), ses commandes et la constante `SIDECAR_UNAVAILABLE`.
+- `05-cablage-i18n-design.md` : fournit ngx-translate et les fichiers de langue que cet écran enrichit.
+- `06-service-sidecar-angular-design.md` : fournit `SidecarService`, ses signaux (dont `ready` et `extracting`), ses commandes et la constante `SIDECAR_UNAVAILABLE`.
 
 ## Références de design
 

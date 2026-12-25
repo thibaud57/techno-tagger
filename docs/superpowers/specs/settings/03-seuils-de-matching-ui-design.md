@@ -28,8 +28,8 @@ Les valeurs de départ viennent du sidecar. Le réglage est persisté et envoyé
 
 ## Dependencies
 
-- `01-protocole-ndjson-reglages-design.md` (statut: draft) : `version.default_thresholds` et `SidecarService.defaultThresholds`, seule source des valeurs de départ.
-- `02-langue-et-signal-sonore-design.md` (statut: draft) : menu latéral (`SettingsSection`, `SECTIONS`, `menuItems`), section Interface, `mountWith(overrides, section)` et `vi.mock("@tauri-apps/plugin-store")` dans la spec de la page.
+- `01-protocole-ndjson-reglages-design.md` : `version.default_thresholds` et `SidecarService.defaultThresholds`, seule source des valeurs de départ.
+- `02-langue-et-signal-sonore-design.md` : menu latéral (`SettingsSection`, `SECTIONS`, `menuItems`), section Interface, `mountWith(overrides, section)` et `vi.mock("@tauri-apps/plugin-store")` dans la spec de la page.
 
 ## Références de design
 

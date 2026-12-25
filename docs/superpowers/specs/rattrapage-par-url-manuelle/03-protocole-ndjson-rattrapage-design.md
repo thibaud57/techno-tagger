@@ -23,7 +23,7 @@ Exclut le service et le store Angular (sub-project 04), l'écran (sub-project 05
 
 ## Dependencies
 
-- `02-rattrapage-url-sidecar-design.md` (statut: implemented) : `UrlRecovery`, `UrlProgress`, `UrlRecoveryEvent`, erreurs `UrlRecovery*`, `TrackRecord.resolved` sans score.
+- `02-rattrapage-url-sidecar-design.md` : `UrlRecovery`, `UrlProgress`, `UrlRecoveryEvent`, erreurs `UrlRecovery*`, `TrackRecord.resolved` sans score.
 
 ## Files touched
 

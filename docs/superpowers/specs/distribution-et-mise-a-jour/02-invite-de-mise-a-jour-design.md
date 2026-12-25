@@ -40,7 +40,7 @@ Sous `ng serve`, sans Tauri, ni modale ni badge ne s'affichent. La chaîne réel
 
 ## Dependencies
 
-- `01-chaine-de-signature-design.md` (statut: draft) : plugin updater enregistré, `plugins.updater` configuré et permission `updater:default` déclarée, sans lesquels `check()` échoue en ACL.
+- `01-chaine-de-signature-design.md` : plugin updater enregistré, `plugins.updater` configuré et permission `updater:default` déclarée, sans lesquels `check()` échoue en ACL.
 
 Hors feature :
 - `formatBytes` de `src/app/shared/utils/bytes.ts`, livré par la Feature 7 (sub-project `administration-cache-et-logs`), formate le compteur du téléchargement.

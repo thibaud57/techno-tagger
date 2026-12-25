@@ -28,8 +28,8 @@ Aucune règle métier n'est recalculée en TypeScript : la démo cherche une ré
 
 ## Dependencies
 
-- `01-enregistreur-de-scenario-design.md` (statut: draft) : le scénario, avec sa table `key_fields`, ses issues de départ, ses réponses sans état et avec état, `sets` (issue donnée) et `enters` (phase atteinte). Modèle exact : `docs/superpowers/plans/demo-web-publique/01-enregistreur-de-scenario.md`, Task 3.
-- `02-shell-de-demo-design.md` (statut: draft) : `demoConfig`, `DemoScenarioService`, `ReplayTransport` de démarrage (deux commandes), miroir `src/app/demo/scenario.ts`, constructeur de test `scenarioWith`, `APP_EDITION`, bandeau et raison `demo.unavailable`.
+- `01-enregistreur-de-scenario-design.md` : le scénario, avec sa table `key_fields`, ses issues de départ, ses réponses sans état et avec état, `sets` (issue donnée) et `enters` (phase atteinte). Modèle exact : `docs/superpowers/plans/demo-web-publique/01-enregistreur-de-scenario.md`, Task 3.
+- `02-shell-de-demo-design.md` : `demoConfig`, `DemoScenarioService`, `ReplayTransport` de démarrage (deux commandes), miroir `src/app/demo/scenario.ts`, constructeur de test `scenarioWith`, `APP_EDITION`, bandeau et raison `demo.unavailable`.
 
 ## Références de design
 

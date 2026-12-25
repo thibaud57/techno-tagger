@@ -31,9 +31,9 @@ Le déploiement suit le modèle du portfolio (relevé du 2026-10-25), réglages 
 
 ## Dependencies
 
-- `01-enregistreur-de-scenario-design.md` (statut: draft) : `src/demo/` versionné, que le build de l'image copie sans rien générer, et ADR-023 que la doc d'exploitation cite.
-- `02-shell-de-demo-design.md` (statut: draft) : `pnpm build:demo`, sortie `dist/techno-tagger-ui-demo/browser`, démo servie à la racine, `/demo/scenario.json` lu par le shell.
-- `03-rejeu-du-scenario-design.md` (statut: draft) : démo complète, prête à publier.
+- `01-enregistreur-de-scenario-design.md` : `src/demo/` versionné, que le build de l'image copie sans rien générer, et ADR-023 que la doc d'exploitation cite.
+- `02-shell-de-demo-design.md` : `pnpm build:demo`, sortie `dist/techno-tagger-ui-demo/browser`, démo servie à la racine, `/demo/scenario.json` lu par le shell.
+- `03-rejeu-du-scenario-design.md` : démo complète, prête à publier.
 
 ## Files touched
 

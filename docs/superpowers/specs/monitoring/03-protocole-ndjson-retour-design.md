@@ -23,7 +23,7 @@ Exclus : le bouton de l'écran récapitulatif, l'ouverture du navigateur par `op
 
 ## Dependencies
 
-- `02-issue-de-retour-sidecar-design.md` (statut: draft) : `feedback_issue_url`, `write_feedback_export`, `feedback_dir` et `FeedbackExportWriteError`
+- `02-issue-de-retour-sidecar-design.md` : `feedback_issue_url`, `write_feedback_export`, `feedback_dir` et `FeedbackExportWriteError`
 - **Prérequis hors feature** : `feature/settings` doit être commitée avant la Feature 9. `settings.admin.starting` (consommée par `04-bouton-envoyer-rapport-ui`), les modifications de `sidecar.service.ts`, `sidecar.service.spec.ts`, `sidecar-stub.ts`, des fichiers i18n et de `docs/ARCHITECTURE.md` n'existent que dans son working tree au 2026-10-16. Les commits de ce sub-project, qui touchent ces mêmes fichiers, n'embarquent ainsi aucun changement étranger
 
 ## Files touched

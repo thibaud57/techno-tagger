@@ -21,9 +21,9 @@ Ce sub-project ajoute la liste des runs passés (`PastRunsStore`, routage de `ru
 
 ## Dependencies
 
-- `04-protocole-ndjson-plan-rapport-design.md` (statut: draft) : `ListRunsCommand`, `LoadRunCommand`, `RunsListedEvent`, `RunLoadedEvent`, `PastRun` et `TrackLoaded` dans `protocol.ts`, avec un `tags_before` de même forme que dans `run_started`.
-- `05-reprise-ui-design.md` (statut: draft) : `runDate` dans `shared/utils/run-date.ts` et le cas sans effet de `handleLine` dont `interrupted_run` est déjà sorti.
-- `06-ecran-recapitulatif-ui-design.md` (statut: draft) : `RecapPageComponent`, `recap-filter.ts`, `RunListComponent.emptyState`, `injectRunRestore()`, `src/fixtures/virtual-scroll.ts`, la route `tagging/recap` et `sourceUrl`.
+- `04-protocole-ndjson-plan-rapport-design.md` : `ListRunsCommand`, `LoadRunCommand`, `RunsListedEvent`, `RunLoadedEvent`, `PastRun` et `TrackLoaded` dans `protocol.ts`, avec un `tags_before` de même forme que dans `run_started`.
+- `05-reprise-ui-design.md` : `runDate` dans `shared/utils/run-date.ts` et le cas sans effet de `handleLine` dont `interrupted_run` est déjà sorti.
+- `06-ecran-recapitulatif-ui-design.md` : `RecapPageComponent`, `recap-filter.ts`, `RunListComponent.emptyState`, `injectRunRestore()`, `src/fixtures/virtual-scroll.ts`, la route `tagging/recap` et `sourceUrl`.
 
 ## Références de design
 

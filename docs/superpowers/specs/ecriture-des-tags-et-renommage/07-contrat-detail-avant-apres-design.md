@@ -23,8 +23,8 @@ Exclut le composant de la ligne dépliée, les libellés des champs et le rendu 
 
 ## Dependencies
 
-- `01-ecriture-tags-design.md` (statut: implemented) : `TagField`, `TAG_FIELDS`, `project_tags`, séparateur des valeurs multiples, commentaires supprimés à l'écriture
-- `02-dump-tags-origine-design.md` (statut: implemented) : `TagSystem`, `_id3_values` (URL de `WOAS`), lecture des champs de la table
+- `01-ecriture-tags-design.md` : `TagField`, `TAG_FIELDS`, `project_tags`, séparateur des valeurs multiples, commentaires supprimés à l'écriture
+- `02-dump-tags-origine-design.md` : `TagSystem`, `_id3_values` (URL de `WOAS`), lecture des champs de la table
 
 ## Files touched
 

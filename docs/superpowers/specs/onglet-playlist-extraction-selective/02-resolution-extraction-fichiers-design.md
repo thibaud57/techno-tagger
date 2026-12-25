@@ -23,7 +23,7 @@ Exclut la sérialisation de ce résultat en rapport sur disque (sub-project 03) 
 
 ## Dependencies
 
-- `01-parsing-playlists-design.md` (statut: implemented) : fournit `read_playlist()`, dont les noms de fichiers sont l'entrée de ce module et `TaggerError`, base des erreurs métier.
+- `01-parsing-playlists-design.md` : fournit `read_playlist()`, dont les noms de fichiers sont l'entrée de ce module et `TaggerError`, base des erreurs métier.
 
 ## Files touched
 
