@@ -15,7 +15,7 @@ paths:
 - Rattacher un incident propre à un morceau à son `failure_reason`, pas à un message libre
 
 ## À éviter
-- Logger la clé API, un chemin complet ou un titre de morceau vers Sentry (cf. [PRODUCTION.md § Secrets & Configuration](../../../docs/PRODUCTION.md#secrets--configuration))
+- Logger la clé API, un chemin complet ou un titre de morceau vers Sentry (cf. [PRODUCTION.md § Logging](../../../docs/PRODUCTION.md#-logging))
 
 ## Gotchas
 - Toute écriture sur `stdout` autre qu'un événement NDJSON corrompt le protocole : diagnostics sur `stderr` et dans le fichier de log tournant
