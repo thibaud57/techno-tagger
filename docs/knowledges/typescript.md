@@ -10,7 +10,7 @@ technologies: ["Angular", "Vitest", "angular-eslint"]
 
 # Description
 
-Langage du frontend, contraint par Angular 22 à la plage **`>=6.0.0 <6.1.0`**. Ce n'est pas une préférence : c'est une borne dure imposée par `@angular/compiler-cli` (cf. [VERSIONS.md](../VERSIONS.md#2-typescript)).
+Langage du frontend, contraint par Angular 22 à la plage **`>=6.0.0 <6.1.0`**. Ce n'est pas une préférence : c'est une borne dure imposée par `@angular/compiler-cli` (cf. [VERSIONS.md](../VERSIONS.md#typescript)).
 
 Son rôle principal dans ce projet est de **typer les modèles miroir du contrat NDJSON**. Ces messages franchissent une frontière de sérialisation depuis un process externe : le typage seul ne les valide pas, il documente ce qu'on attend.
 
@@ -40,7 +40,7 @@ TypeScript 6 est la dernière version bâtie sur le code JavaScript historique, 
 ### Points Importants
 
 - **TypeScript 7 casse le compilateur Angular et `typescript-eslint`** : la borne reste sous `6.1.0`
-- Suivi de la levée de la borne : [VERSIONS.md § TypeScript](../VERSIONS.md#2-typescript)
+- Suivi de la levée de la borne : [VERSIONS.md § TypeScript](../VERSIONS.md#typescript)
 
 ---
 
@@ -220,5 +220,5 @@ pnpm exec tsc --noEmit -p tsconfig.app.json --watch   # revérifie en continu
 
 ## Ressources Complémentaires
 
-- [VERSIONS.md](../VERSIONS.md) : contrainte de version et conflits potentiels
+- [VERSIONS.md](../VERSIONS.md) : contrainte de version et montées bloquées
 - [angular-eslint.md](angular-eslint.md) : typed linting et `projectService`
