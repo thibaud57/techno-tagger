@@ -1,7 +1,7 @@
 ---
 title: "PRODUCTION : techno-tagger"
 description: "Documentation opérationnelle de techno-tagger : release, distribution Windows signée, secrets, observabilité, incidents et sauvegarde des actifs critiques."
-date: "2026-10-29"
+date: "2026-12-25"
 keywords: ["production", "release", "tauri", "updater", "pyinstaller", "sentry", "github-releases"]
 scope: ["docs", "ops"]
 technologies: ["Tauri", "Angular", "Python", "PyInstaller", "GitHub Actions", "Sentry", "Docker", "Dokploy"]
@@ -11,17 +11,15 @@ technologies: ["Tauri", "Angular", "Python", "PyInstaller", "GitHub Actions", "S
 
 ## Versioning
 
-**Schéma** : SemVer (`MAJOR.MINOR.PATCH`). Version courante et historique : `CHANGELOG.md`, tenu par **release-please** depuis les commits Conventional. Aucun numéro n'est figé dans cette doc, il dériverait à chaque release.
+**Schéma** : SemVer. Version courante et historique : `CHANGELOG.md`, tenu par **release-please** depuis les commits Conventional.
 
-Ce qui distingue ce projet d'une API : **il n'y a pas de consommateur de contrat à protéger**, l'interface et le sidecar voyageant dans le même installeur ([ADR-018](adrs/018-versionnement-plan-de-run.md)). Ils peuvent malgré tout se désaccorder après une mise à jour ratée, cas traité par un contrôle de version au démarrage plutôt que par un versionnement du protocole (cf. § Remplacement du sidecar à la mise à jour). Le `MAJOR` ne porte donc pas un contrat réseau mais **l'incompatibilité d'un artefact qui vit chez l'utilisateur** :
+**Aucun contrat réseau à protéger** : l'interface et le sidecar voyagent dans le même installeur ([ADR-018](adrs/018-versionnement-plan-de-run.md)), leur désaccord après une mise à jour ratée étant traité au démarrage (§ Remplacement du sidecar à la mise à jour). Le `MAJOR` porte **l'incompatibilité d'un artefact qui vit chez l'utilisateur** :
 
 | Bump | Ce qui le déclenche |
 |---|---|
 | `MAJOR` | Schéma du **rapport JSON** cassé au-delà de ce que sa migration absorbe, ou schéma du **plan de run** incompatible (l'utilisateur perd ses arbitrages en cours, cf. [ADR-018](adrs/018-versionnement-plan-de-run.md)) |
 | `MINOR` | Nouvelle feature visible : source supplémentaire, format de playlist, écran, réglage |
 | `PATCH` | Correctif : parsing, scoring, écriture de tags, interface |
-
-> **Exemple** : `0.5.0` → `0.6.0` (rattrapage par URL) → `0.6.1` (fix du nettoyage de requête).
 
 > **Régime `1.x` actif depuis le 2026-10-23** : un `feat!` bumpe le `MAJOR`. Un plan de run ou un rapport incompatible coûte ses arbitrages à un utilisateur réel : une migration d'abord, le `MAJOR` en dernier recours.
 
@@ -33,19 +31,21 @@ Ce qui distingue ce projet d'une API : **il n'y a pas de consommateur de contrat
 hotfix/<slug> → main → tag vX.Y.Z → build + GitHub Release → updater             (flux hotfix)
 ```
 
-`main` = branche d'intégration de production : ce qui y est mergé est **candidat**, mais **c'est le tag qui construit et publie**. `develop` = branche d'intégration où s'accumulent les features. Branches de travail et types : convention Git commune (CLAUDE.md user § Git & intégration).
+`main` est la branche de production, `develop` celle où s'accumulent les features. Branches de travail et types : convention Git commune (CLAUDE.md user § Git & intégration).
 
 ### Flux Release
 
 | Étape | Branch | Environnement | Déclencheur |
 |-------|--------|---------------|-------------|
 | Développement | `<type>/<slug>` | Local (`tauri dev`, binaire de `just build-sidecar`) | Manuel |
-| Validation qualité | `<type>/<slug>` → PR | CI (GitHub Actions) | PR vers `develop` : Ruff + Mypy + pytest, lint + typecheck + Vitest, `just build-sidecar` + `just smoke-sidecar` puis `cargo clippy --locked -- -D warnings` + `cargo fmt --check` |
+| Validation qualité | `<type>/<slug>` → PR | CI (GitHub Actions) | PR vers `develop` (§ Pipelines) |
 | Intégration | `develop` | Local | Squash-merge `<type>/<slug>` → `develop` (`gh pr merge <n> --squash --body "" --delete-branch`) |
-| Intégration prod | `main` | Aucune publication | Squash-merge `develop` → `main` (lot de features prêt) ; la CI complète de cette PR teste l'état combiné de `develop` |
+| Intégration prod | `main` | Aucune publication | Squash-merge `develop` → `main` (lot de features prêt) |
 | PR release (CHANGELOG + bump) | `release-please--branches--main--*` | - | Auto à chaque push sur `main` (release-please) |
-| Tag + **build + publication** | - | Distribution (GitHub Releases) | Merge de la PR release-please → tag `vX.Y.Z` → job de build **chaîné** (cf. § Pipelines) |
-| Resync develop | `develop` | - | Merge de `main` dans `develop` côté serveur (API de GitHub), après le tag ou une promotion sans release |
+| Tag + **build + publication** | - | Distribution (GitHub Releases) | Merge de la PR release-please → tag `vX.Y.Z` → build chaîné (§ Pipelines) |
+| Resync intégration | `develop` | - | Merge de `main` dans `develop` côté serveur (API de GitHub), après le tag ou une promotion sans release |
+
+> **Politique de tagging** : release-please crée le tag au merge de la PR de release, jamais à la main : **le tag est ce qui construit et publie**. Ce qui est mergé sur `main` n'est que candidat et les merges `<type>/<slug> → develop` comme `develop → main` ne produisent aucun artefact. Le tag **précède** la validation : il atteste qu'une version est *publiée*, pas qu'elle est *bonne*. Smoke test rouge → `hotfix/<slug>` puis nouveau tag `PATCH`, jamais de suppression du tag fautif (§ Rollback).
 
 ### Flux Hotfix
 
@@ -54,48 +54,45 @@ hotfix/<slug> → main → tag vX.Y.Z → build + GitHub Release → updater    
 | Correctif | `hotfix/<slug>` depuis `main` | Local | Manuel |
 | Intégration prod | `main` | - | Squash-merge `hotfix/<slug>` → `main` (PR titrée `fix:`, `--delete-branch`) |
 | Tag + **build + publication** | - | Distribution | Merge de la PR release-please (bump PATCH) → tag → build chaîné |
-| Resync develop | `develop` | - | Merge de `main` dans `develop` côté serveur (API de GitHub), après le tag |
+| Resync intégration | `develop` | - | Merge de `main` dans `develop` côté serveur (API de GitHub), après le tag |
 
-> ⚠️ **Un hotfix n'atteint l'utilisateur qu'au prochain lancement de son application.** L'updater vérifie au démarrage, ou quand l'utilisateur lance la recherche depuis Réglages > Administration : quelqu'un qui laisse l'app ouverte sans y penser, ou qui ne la rouvre pas de la semaine, reste sur la version cassée. Il n'existe aucun canal pour forcer une mise à jour, ni pour savoir qui l'a prise. C'est la différence structurelle avec une API, où un déploiement corrige tout le monde d'un coup.
+> ⚠️ **Un hotfix n'atteint l'utilisateur qu'au prochain lancement de son application.** L'updater vérifie au démarrage, ou quand l'utilisateur lance la recherche depuis Réglages > Administration : quelqu'un qui laisse l'app ouverte sans y penser, ou qui ne la rouvre pas de la semaine, reste sur la version cassée. Il n'existe aucun canal pour forcer une mise à jour.
 
 ## Convention Commits
 
-**Format** : `<type>(<scope optionnel>): <description>`
+**Scopes** : la zone ou le module concerné, `sidecar`, `ui`, `tauri`, ou plus fin (`matching`, `playlists`, `files`, `plan`, `cache`, `settings`)
 
-Scope conseillé = la zone ou le module concerné : `sidecar`, `ui`, `tauri`, ou plus fin (`matching`, `playlists`, `files`, `plan`, `cache`, `settings`).
+| Type | Effet sur la release |
+|------|----------------------|
+| `feat` | MINOR |
+| `fix` | PATCH |
+| `feat!` | MAJOR (§ Versioning) |
+| `docs`, `refactor`, `test`, `chore`, `ci` | aucune release |
 
-| Type | Usage | release-please |
-|------|-------|----------------|
-| `feat` | Nouvelle feature visible (`feat(playlists): support M3U8 étendu`) | **MINOR bump** |
-| `feat!` | Schéma de rapport ou de plan de run incompatible | **MAJOR bump** |
-| `fix` | Correction (parsing, scoring, écriture de tags, interface), montée de dépendance à livrer (`fix(deps)`), annulation d'un changement livré | **PATCH bump** |
-| `docs` | Documentation uniquement (docs/, ADRs, README) | skip |
-| `refactor` | Refactoring sans changement de comportement | skip |
-| `test` | Ajout / modification de tests ou de fixtures | skip |
-| `ci` | Workflows GitHub Actions | skip |
-| `chore` | Outillage, dépendances montées par Dependabot (`chore(deps)`), config Tauri | skip |
+> ⚠️ **PR `develop → main`** : sa description est le seul bloc `BEGIN_COMMIT_OVERRIDE` / `END_COMMIT_OVERRIDE`, une ligne par PR mergée dans `develop` (son titre suivi de `(#<numéro>)`), base du CHANGELOG et de la version. Une montée de dépendance à livrer s'y titre `fix(deps):`. Sans ligne `feat:`, `fix:` ni breaking : pas de PR de release, pas de tag, **pas de build, donc aucune mise à jour distribuée**. Dépôt en squash seul (titre de la PR, corps vide) ; un hotfix se titre `fix:`.
 
-> ⚠️ **PR `develop → main`** : sa description est le seul bloc `BEGIN_COMMIT_OVERRIDE` / `END_COMMIT_OVERRIDE`, une ligne par PR mergée dans `develop` (son titre suivi de `(#<numéro>)`), base du CHANGELOG et de la version. Sans ligne `feat:`, `fix:` ni breaking : pas de PR de release, pas de tag, **pas de build, donc aucune mise à jour distribuée**. Dépôt en squash seul (titre de la PR, corps vide) ; un hotfix se titre `fix:`. Forcer une version : `Release-As: X.Y.Z` en dernière ligne du bloc, après une ligne vide (PR mergée directement dans `main` : `gh pr merge <n> --squash --body "Release-As: X.Y.Z"`).
+**Forcer une version** : `Release-As: X.Y.Z` en dernière ligne du bloc, après une ligne vide (PR mergée directement dans `main` : `gh pr merge <n> --squash --body "Release-As: X.Y.Z"`).
 
 ## Propagation de la version
 
-Quatre fichiers portent un numéro de version, pour une seule vérité :
+Le numéro a une seule vérité, `package.json` :
 
 | Fichier | Qui le bump | Comment |
 |---|---|---|
 | `package.json` | release-please | `release-type: node`, source de vérité |
-| `src-tauri/tauri.conf.json` | personne | `"version": "../package.json"` : Tauri accepte un chemin vers un `package.json` au lieu d'un littéral, ce qui supprime le fichier du problème |
+| `.release-please-manifest.json` | release-please | dernière version publiée, tenue par l'outil |
+| `src-tauri/tauri.conf.json` | personne | `"version": "../package.json"` : Tauri accepte un chemin vers un `package.json` au lieu d'un littéral |
 | `src-tauri/Cargo.toml` | release-please | `extra-files` (updater TOML générique sur `package.version`) |
 | `sidecar/pyproject.toml` | release-please | `extra-files` (updater TOML générique sur `project.version`) |
 
-> 🔴 **Les deux lockfiles portent aussi la version du package local**, dans un tableau `[[package]]` : `extra-files` les bumpe par un filtre sur son nom (`tagger` pour `sidecar/uv.lock`, `techno-tagger` pour `src-tauri/Cargo.lock`). Un filtre qui ne matche plus rien n'échoue pas : `test_the_lockfile_bumps_filter_on_the_local_package_name` garde le nom recopié, et le job `release-files` de la CI de la PR de release échoue si un lockfile n'y figure pas. Sans ces gardes, `uv.lock` casserait le build de release (`uv sync --locked`) et `Cargo.lock` serait réécrit en silence au build.
+> 🔴 **Les deux lockfiles portent aussi la version du package local**, dans un tableau `[[package]]` : `extra-files` les bumpe par un filtre sur son nom (`tagger` pour `sidecar/uv.lock`, `techno-tagger` pour `src-tauri/Cargo.lock`). Un filtre qui ne matche plus rien n'échoue pas : `test_the_lockfile_bumps_filter_on_the_local_package_name` garde le nom recopié et la CI de la PR de release échoue si un lockfile n'y figure pas. Sans ces gardes, `uv.lock` casserait le build de release (`uv sync --locked`) et `Cargo.lock` serait réécrit en silence au build.
 
-> La version compte au-delà du CHANGELOG : c'est elle que le sidecar passe en `release=` à Sentry (`techno-tagger@X.Y.Z`), et c'est elle que l'updater compare pour décider d'une mise à jour. Un bump manuel oublié quelque part rend le tri Sentry faux ou une mise à jour invisible.
+> La version compte au-delà du CHANGELOG : c'est elle que le sidecar passe en `release=` à Sentry (`techno-tagger@X.Y.Z`) et elle que l'updater compare pour décider d'une mise à jour. Un bump manuel oublié quelque part rend le tri Sentry faux ou une mise à jour invisible.
 
 ## Checklist Release
 
-**Automatisé (vérifier le statut avant de merger) :**
-- [ ] CI verte sur la PR `develop → main` (état combiné de `develop`) : Ruff + Mypy strict + pytest sur `sidecar/`, lint + typecheck + Vitest sur `src/`, `just build-sidecar` et `just smoke-sidecar` puis `cargo clippy --locked -- -D warnings` + `cargo fmt --check` sur `src-tauri/` (`just audit` n'y bloque pas) (clippy subsume `cargo check` ; sans le binaire du sidecar en place, la validation d'`externalBin` fait échouer la compilation avant même `cargo check`)
+**Automatisé par GitHub Actions** (statut à vérifier avant de merger) :
+- [ ] CI verte sur la PR `develop → main`, qui teste l'état combiné de `develop` (§ Pipelines)
 - [ ] Plancher de coverage 80 % tenu sur `sidecar/` et `src/` (cf. [ARCHITECTURE.md § Coverage](ARCHITECTURE.md#coverage))
 - [ ] Lock files à jour et commités (`pnpm-lock.yaml`, `uv.lock`, `Cargo.lock`)
 
@@ -105,21 +102,17 @@ Quatre fichiers portent un numéro de version, pour une seule vérité :
 - [ ] **`DEMO_IMAGE` vaut `latest` dans Dokploy** (onglet Environment du compose de la démo) : laissée épinglée après un retour arrière, elle redéploierait l'ancienne version à ce tag, sans alerte (cf. § Rollback)
 - [ ] Merge validé (`develop → main` pour un lot de features, ou `hotfix/<slug> → main` pour un correctif urgent)
 - [ ] PR release-please relue : CHANGELOG lisible et bump cohérent avec la grille de la § Versioning
-- [ ] PR de release : `sidecar/uv.lock` et `src-tauri/Cargo.lock` y portent la nouvelle version (cf. § Propagation de la version), et sa CI (`release-files`) part sans approbation. Des runs « en attente d'approbation » signalent un retour au `GITHUB_TOKEN` : vérifier l'`id: app-token` du workflow (cf. § Pipelines)
-- [ ] Merge de la PR → tag `vX.Y.Z` auto-créé, job de build **vert** (PyInstaller + `just smoke-sidecar` + `tauri build` + signature)
-- [ ] **Job `demo` vert**, puis démo redéployée : la version affichée dans les Réglages de la démo égale le tag ; le parcours joué par `/verify` ne produit aucune violation CSP ni requête hors origine. Un échec du job ne touche pas l'installeur, déjà publié : relancer par « Re-run job » (cf. § Pipelines)
-- [ ] **Source maps rattachées à la bonne release Sentry** : les jobs `sentry-release` et `build` tournent en parallèle, volontairement (coupler la distribution à l'observabilité ferait perdre l'installeur sur un incident Sentry), `sentry-cli sourcemaps upload --release` créant la release si elle manque. Un upload en échec ne bloque pas le build (`::warning::` dans le log du job `build`) : le lire. Symptôme d'une régression : une release Sentry sans artefact et toute stack Angular minifiée, à corriger par `sentry-cli releases new` en tête du script `sourcemaps`
-- [ ] Étape **« Verifier les artefacts de l'updater »** du job de build **verte** : elle échoue si `latest.json` ou le `.sig` manquent, si le manifeste annonce une autre version que le tag, ou si son entrée `windows-x86_64` est incomplète. `tauri-action` seul reste vert sans artefact d'updater, `uploadUpdaterJson` fût-il à `true`
-- [ ] **Smoke test d'installation** sur une machine ou une VM propre : l'installeur passe, l'application démarre, le sidecar répond, et `F5`, `Ctrl+R`, `Ctrl+O`, `Ctrl+U` comme le clic droit restent sans effet (un rechargement relancerait un second sidecar)
-- [x] **Smoke test de mise à jour** : depuis une installation en version N-1, l'updater propose, télécharge, installe et relance, **et le sidecar a bien changé de version** (cf. § Remplacement du sidecar à la mise à jour). Premier passage le 2026-10-21, 0.10.0 → 0.11.0, sur le poste de développement et chez un utilisateur réel
+- [ ] PR de release : `sidecar/uv.lock` et `src-tauri/Cargo.lock` y portent la nouvelle version (cf. § Propagation de la version) et sa CI part sans approbation. Des runs « en attente d'approbation » signalent un retour au `GITHUB_TOKEN` : vérifier le token de la GitHub App dans `release-please.yml`
+- [ ] Merge de la PR → tag `vX.Y.Z` auto-créé, build de release **vert** (§ Pipelines)
+- [ ] **Démo publiée et redéployée** : la version affichée dans les Réglages de la démo égale le tag ; le parcours joué par `/verify` ne produit aucune violation CSP ni requête hors origine. Un échec ne touche pas l'installeur, déjà publié : relancer par « Re-run job »
+- [ ] **Source maps rattachées à la bonne release Sentry** : un upload en échec ne bloque pas le build (`::warning::` dans son log), le lire. Symptôme d'une régression : une release Sentry sans artefact et toute stack Angular minifiée, à corriger par `sentry-cli releases new` en tête du script `sourcemaps`
+- [ ] **Garde des artefacts de l'updater verte** : elle échoue si `latest.json` ou le `.sig` manquent, si le manifeste annonce une autre version que le tag ou si son entrée `windows-x86_64` est incomplète. `tauri-action` seul reste vert sans artefact d'updater
+- [ ] **Smoke test d'installation** sur une machine ou une VM propre : l'installeur passe, l'application démarre, le sidecar répond et `F5`, `Ctrl+R`, `Ctrl+O`, `Ctrl+U` comme le clic droit restent sans effet (un rechargement relancerait un second sidecar)
+- [ ] **Smoke test de mise à jour** : depuis une installation en version N-1, l'updater propose, télécharge, installe et relance **et le sidecar a bien changé de version** (cf. § Remplacement du sidecar à la mise à jour)
 - [ ] Un run réel de bout en bout : playlist → arbitrage → écriture → rapport
 - [ ] Resync `develop` (fait redescendre le bump de version et le CHANGELOG)
 
-> **Politique de tagging** : les tags sont créés par release-please au merge de la PR de release, jamais à la main : **le tag est ce qui construit et publie**. Les merges `<type>/<slug> → develop` et `develop → main` ne produisent aucun artefact.
-
-> ⚠️ Le tag **précède** la validation. Il atteste qu'une version est *publiée*, pas qu'elle est *bonne*. Smoke test rouge → `hotfix/<slug>` puis nouveau tag `PATCH`, jamais de suppression du tag fautif (cf. § Rollback).
-
-> **Garder l'installeur N-1 sous la main.** Le smoke test de mise à jour est le seul qui exerce la chaîne signature + `latest.json` + updater, et il exige une installation en version antérieure. Sans installeur précédent conservé, ce test devient impossible à rejouer.
+> **Garder l'installeur N-1 sous la main.** Le smoke test de mise à jour est le seul qui exerce la chaîne signature + `latest.json` + updater et il exige une installation en version antérieure. Sans installeur précédent conservé, ce test devient impossible à rejouer.
 
 ---
 
@@ -127,22 +120,20 @@ Quatre fichiers portent un numéro de version, pour une seule vérité :
 
 ## Canaux
 
-Aucun store. Windows seul au MVP ([ADR-015](adrs/015-cibles-distribution-windows.md)), distribué depuis un **dépôt public** ([ADR-021](adrs/021-visibilite-du-depot.md)).
+Aucun store. Windows seul ([ADR-015](adrs/015-cibles-distribution-windows.md)), distribué depuis un **dépôt public** ([ADR-021](adrs/021-visibilite-du-depot.md)).
 
 | Cible | Canal | Test | Production |
 |---|---|---|---|
-| Windows x86_64 | GitHub Releases (dépôt public) | Aucun canal séparé au MVP : machine ou VM propre en local | Release publiée + `latest.json` |
-| macOS / Linux | - | - | Post-MVP ([ADR-015](adrs/015-cibles-distribution-windows.md)) |
+| Windows x86_64 | GitHub Releases (dépôt public) | Aucun canal séparé : machine ou VM propre en local | Release publiée + `latest.json` |
+| macOS / Linux | - | - | Non distribué ([ADR-015](adrs/015-cibles-distribution-windows.md)) |
 
 **Endpoint updater** (`plugins.updater.endpoints`) : `https://github.com/thibaud57/techno-tagger/releases/latest/download/latest.json`. Aucun token n'est nécessaire côté client, c'est exactement la raison du dépôt public : des utilisateurs sans compte GitHub téléchargent et se mettent à jour sans rien manipuler.
 
-> ⚠️ **L'updater ignore les releases en brouillon.** Une Release laissée en draft n'apparaît pas derrière `/releases/latest/`, et l'application ne trouve alors aucune mise à jour, **sans erreur visible**.
+> ⚠️ **L'updater ignore les releases en brouillon.** Une Release laissée en draft n'apparaît pas derrière `/releases/latest/` et l'application ne trouve alors aucune mise à jour, **sans erreur visible**.
 >
-> **La Release est créée en draft et publiée par le dernier step du build**, une fois `latest.json` réécrit et la garde verte : aucune fenêtre où `latest.json` rend 404, aucune Release incomplète publique. `force-tag-creation` pose le tag dès la création du draft, sans quoi release-please ne retrouverait pas la release précédente ([release-please#1650](https://github.com/googleapis/release-please/issues/1650)). Éprouvé à la `1.0.0` (2026-10-23).
+> **La Release est créée en draft et publiée à la toute fin du build**, une fois `latest.json` réécrit et la garde verte : aucune fenêtre où `latest.json` rend 404, aucune Release incomplète publique. `force-tag-creation` pose le tag dès la création du draft, sans quoi release-please ne retrouverait pas la release précédente ([release-please#1650](https://github.com/googleapis/release-please/issues/1650)). Éprouvé à la `1.0.0` (2026-10-23).
 >
-> **Build en échec** : le draft reste avec son tag, et release-please compte cette version comme sortie. Relancer par « Re-run failed jobs » du même run, le seul qui garde `release_created`. Si la cause est dans le code : hotfix et nouveau tag `PATCH`, puis supprimer le draft resté (`gh release delete <tag>`), jamais publié.
->
-> `tauri-action` reçoit l'`id` de la Release créée par release-please (`releaseId`) : il n'a rien à retrouver par tag, draft ou non.
+> **Build en échec** : le draft reste avec son tag et release-please compte cette version comme sortie. Relancer par « Re-run failed jobs » du même run, le seul qui garde `release_created`. Si la cause est dans le code : hotfix et nouveau tag `PATCH`, puis supprimer le draft resté (`gh release delete <tag>`), jamais publié.
 
 > **Canal beta** : pré-release sur un manifeste updater distinct, listé en Post-MVP. Rien à mettre en place tant que la distribution ne s'élargit pas.
 
@@ -154,42 +145,37 @@ Aucun store. Windows seul au MVP ([ADR-015](adrs/015-cibles-distribution-windows
 | Installeur Windows | ❌ Non | - | SmartScreen avertit au premier lancement, contournable en deux clics dans la fenêtre. Smart App Control (Windows 11 neuf) peut en revanche le bloquer, mise à jour comprise ([plugins-workspace#3555](https://github.com/tauri-apps/plugins-workspace/issues/3555)) |
 | Sidecar `tagger-*.exe` | ❌ Non | - | Faux positifs Defender possibles, que le mode PyInstaller retenu peut atténuer (cf. § Performance) |
 
-Signer l'installeur ne changerait pas grand-chose : depuis mars 2024, les certificats EV n'ont plus de contournement SmartScreen instantané, la réputation se construisant par volume de téléchargements qu'une application distribuée à quelques amis n'atteindra jamais. Azure Artifact Signing (~9,99 $/mois) n'est ouvert aux individus qu'aux USA et au Canada ; les autres options, Microsoft Store en MSIX, certificat Certum Open Source ou OV, bootloader PyInstaller recompilé, attendent la mesure des faux positifs de la première recette, le mode `--onedir` retenu les atténuant déjà sans rien dépenser (mise à jour du 2026-10-15 d'[ADR-015](adrs/015-cibles-distribution-windows.md)).
+**Installeur non signé** : signer ne lèverait pas l'avertissement SmartScreen et le budget écarte les certificats ([ADR-015](adrs/015-cibles-distribution-windows.md)). À rouvrir si les faux positifs antivirus deviennent bloquants chez les utilisateurs.
 
-> 🔴 **La clé privée de signature est l'actif le plus critique du projet.** Sa perte n'est pas récupérable : « if you lose this key you will NOT be able to publish new updates to the users that have the app already installed » ([Tauri : Updater](https://v2.tauri.app/plugin/updater/)). La rotation elle-même exige l'ancienne clé, la release qui introduit la nouvelle `pubkey` devant être **signée avec l'ancienne** pour que les installations existantes l'acceptent. Sauvegarde obligatoire hors GitHub, cf. § Backup & Recovery.
+> 🔴 **La clé privée de signature est l'actif le plus critique du projet.** Sa perte n'est pas récupérable : « if you lose this key you will NOT be able to publish new updates to the users that have the app already installed » ([Tauri : Updater](https://v2.tauri.app/plugin/updater/)). Sauvegarde obligatoire hors GitHub (§ Backup & Recovery), transition sur fuite (§ Rotation).
 
 ## Remplacement du sidecar à la mise à jour
 
-Le sidecar porte tout le métier, mais il voyage comme **binaire externe**, pas comme code de l'application. Trois comportements documentés de la chaîne Tauri + NSIS s'y appliquent, dont deux mordent ici ([tauri#15134](https://github.com/tauri-apps/tauri/issues/15134), ouverte, Tauri v2 sur Windows 11) :
+Le sidecar porte tout le métier, mais il voyage comme **binaire externe**, pas comme code de l'application. Deux comportements de la chaîne Tauri + NSIS s'y appliquent ([tauri#15134](https://github.com/tauri-apps/tauri/issues/15134), Tauri v2 sur Windows 11) :
 
 | Comportement | Effet ici |
 |---|---|
 | Tauri copie le sidecar dans `target/release/` **sans invalider la copie** | Un build qui réutilise ce répertoire peut embarquer un **sidecar périmé** sous une interface à jour. Ne pas mettre `target/release/` en cache CI, ou le purger avant le build. `Swatinem/rust-cache` ne sauve de `target/release/` que `build/`, `deps/` et `.fingerprint/` : la copie du sidecar et `_internal/` n'entrent jamais dans le cache |
 | En mode mise à jour, NSIS saute entièrement la section de désinstallation | Un `tagger.exe` encore vivant verrouille son propre fichier pendant que l'installeur tente de l'écraser. Le hook `NSIS_HOOK_PREINSTALL` (`src-tauri/installer-hooks.nsh`) le tue avant les copies de fichiers. Les fichiers retirés d'`_internal` entre deux versions restent en revanche orphelins, la désinstallation ne tournant pas |
-| La CSP bloque les appels cross-origin du sidecar en production | Sans objet : le protocole passe par stdin/stdout en NDJSON, sans port ni requête HTTP locale ([ADR-005](adrs/005-sidecar-python-protocole-ndjson.md)) |
 
 > ⚠️ **`externalBin` résout relativement à `src-tauri/`, pas à `src-tauri/binaries/`.** Le binaire étant rangé dans `binaries/`, la valeur correcte est `"externalBin": ["binaries/tagger"]`, Tauri ajoutant lui-même le suffixe target-triple. Écrire `["tagger"]` le ferait chercher `src-tauri/tagger-x86_64-pc-windows-msvc.exe`. Le point n'est pas documenté côté Tauri.
 
-> 🔴 **Ce piège fissure une hypothèse de l'[ADR-018](adrs/018-versionnement-plan-de-run.md)**, qui écarte le versionnement du protocole NDJSON au motif que « l'interface et le sidecar sont empaquetés dans le même installeur et ne peuvent pas diverger en version ». C'est vrai du régime nominal, faux en présence de ce bug ou d'une quarantaine antivirus. L'hypothèse n'a pas à être abandonnée, mais elle demande un filet : **l'interface interroge la version du sidecar au démarrage et refuse de lancer un run si elle diffère de la sienne**, plutôt que de découvrir la divergence sur un champ de protocole absent, en plein run.
-
-> **Conséquence sur le smoke test de mise à jour** : vérifier que le sidecar a bien changé de version après une mise à jour, pas seulement que l'application démarre. Une interface à jour parlant à un sidecar périmé est un mode de panne silencieux.
+> 🔴 **Filet contre le sidecar périmé** (ce piège ou une quarantaine antivirus) : l'interface interroge la version du sidecar au démarrage et refuse de lancer un run si elle diffère de la sienne ([ADR-018](adrs/018-versionnement-plan-de-run.md)).
 
 ## Build Numbers
 
-Un seul numéro, le SemVer de la § Versioning, propagé aux quatre fichiers. Pas de `versionCode` auto-incrémenté : aucun store n'impose de monotonie ici, et l'updater compare le SemVer.
-
-Le binaire du sidecar porte en revanche un **suffixe target-triple obligatoire** imposé par Tauri : `tagger-x86_64-pc-windows-msvc.exe` dans `src-tauri/binaries/`. Codé pour une cible unique au MVP, il devra devenir une matrice le jour où macOS ou Linux arrive.
+**Schéma** : le SemVer seul (§ Versioning, § Propagation de la version), sans `versionCode` auto-incrémenté : aucun store n'impose de monotonie ici et l'updater compare le SemVer.
 
 ## Checklist Distribution
 
 À dérouler à chaque release qui part chez un tiers (complète la Checklist Release ci-dessus) :
 
-- [x] Installeur téléchargé **depuis la Release publiée**, pas depuis l'artefact de CI (2026-10-21)
-- [x] Installation sur une machine ou VM propre, sans toolchain de développement (2026-10-21, machine d'un utilisateur réel)
-- [x] Avertissement SmartScreen constaté et documenté dans le message envoyé aux utilisateurs (2026-10-21, README § Installation)
-- [x] Aucun faux positif Defender bloquant sur le sidecar (sinon : marche à suivre d'exclusion + signalement du faux positif à Microsoft) (2026-10-21, ni blocage ni quarantaine chez l'utilisateur réel, installation et mise à jour)
-- [x] Premier lancement sans clé API : l'écran de Settings explique clairement quoi saisir (2026-10-23, application installée 0.11.0, clé retirée du trousseau le temps du test)
-- [x] Sidecar absent ou mis en quarantaine : l'écran bloquant nomme le fichier attendu et son emplacement, pas une interface vide (2026-10-23, application installée 0.11.0, `tagger.exe` renommé)
+- [ ] Installeur téléchargé **depuis la Release publiée**, pas depuis l'artefact de CI
+- [ ] Installation sur une machine ou VM propre, sans toolchain de développement
+- [ ] Avertissement SmartScreen documenté dans le message envoyé aux utilisateurs (README § Installation)
+- [ ] Aucun faux positif Defender bloquant sur le sidecar (sinon : marche à suivre d'exclusion + signalement du faux positif à Microsoft)
+- [ ] Premier lancement sans clé API : l'écran des Réglages dit clairement quoi saisir (clé retirée du trousseau le temps du test)
+- [ ] Sidecar absent ou mis en quarantaine : l'écran bloquant nomme le fichier attendu et son emplacement, pas une interface vide (`tagger.exe` renommé le temps du test)
 
 ---
 
@@ -203,67 +189,58 @@ Deux états de l'application, pas des branches ni des serveurs, plus la démo we
 |-----|-------|--------|---------|------------------|
 | Développement | `tauri dev` en local | `develop`, `<type>/<slug>` | Binaire de `just build-sidecar`, exigé dès la compilation | Non |
 | Distribution | Installeur GitHub Releases | `main` (tags uniquement) | Binaire PyInstaller empaqueté, signature de l'updater en CI | Oui, au tag (cf. § Pipelines) |
-| Démo web | `https://demo-techno-tagger.thibaud-geisler.com` | `main` (tags uniquement) | Aucun : image statique, le métier est rejoué depuis un scénario enregistré | Oui, au tag (job `demo`, cf. § Pipelines) |
+| Démo web | `https://demo-techno-tagger.thibaud-geisler.com` | `main` (tags uniquement) | Aucun : image statique, le métier est rejoué depuis un scénario enregistré | Oui, au tag (§ Pipelines) |
 
-Pas de staging : sans serveur ni base, il n'y a rien à déployer entre les deux. Le rôle du staging est tenu par la **VM propre** du smoke test d'installation. La démo n'en a pas non plus : son image est construite, lancée en lecture seule et sondée à chaque PR (job `demo-image`) ; le retour arrière est un changement de variable (cf. § Rollback).
+Pas de staging : sans serveur ni base, il n'y a rien à déployer entre les deux. Son rôle est tenu par la **VM propre** du smoke test d'installation. La démo n'en a pas non plus : son image est sondée à chaque PR (§ Pipelines) et son retour arrière est un changement de variable (§ Rollback).
 
-> ⚠️ **Deux pièges connus n'existent qu'en Distribution** et sont strictement invisibles en `tauri dev` : le sidecar non remplacé à la mise à jour et le backend keyring introuvable (cf. § Bootstrap technique). La sortie NDJSON bufferisée, elle, se voit dès le développement, qui lance le même binaire par un pipe ([ADR-005](adrs/005-sidecar-python-protocole-ndjson.md)). Un run complet rejoué **sur le bundle** est donc la seule validation qui compte, le mode développement ne prouvant rien sur ces trois points.
+> ⚠️ **Deux pièges n'existent qu'en Distribution**, invisibles en `tauri dev` : le sidecar non remplacé à la mise à jour et le backend keyring introuvable. Seul un run complet rejoué **sur le bundle** les prouve.
 
 ## Variables d'Environnement
 
-Deux mondes distincts, à ne pas confondre.
+Les valeurs de build viennent de GitHub Actions, en local d'un `.env` jamais commité (clés listées dans `.env.example`). Sur la machine de l'utilisateur, **aucune variable de configuration**, hormis le self-test réservé au diagnostic.
 
-**Au build (CI)** : secrets et variables GitHub Actions, injectés au moment du `tauri build`. Seuls les secrets sont à ne jamais commiter.
+### Variables Communes
 
 ```bash
-# Secrets GitHub Actions (Settings → Secrets and variables → Actions)
+# Variables Actions (non secrètes, Settings → Secrets and variables → Actions, onglet Variables)
+RELEASE_APP_CLIENT_ID=<Client ID de la GitHub App de release>
+# DSN vide = SDK inerte, seul moyen de désactiver la remontée en développement, des deux côtés
+SENTRY_DSN_SIDECAR=<DSN du projet Sentry Python `techno-tagger-sidecar`, région EU ; gravé dans le binaire par `build.py`. Le sidecar lancé depuis les sources n'en lit aucun>
+SENTRY_DSN_UI=<DSN du projet Sentry JavaScript `techno-tagger-ui`, région EU ; compilé dans le bundle Angular, lu aussi depuis `.env` en développement>
+
+# Dokploy, onglet Environment du compose de la démo
+DEMO_IMAGE=<image publiée à la release, ghcr.io/<owner>/techno-tagger-demo:latest ; X.Y.Z pour un retour arrière>
+
+# Runtime, machine utilisateur, diagnostic uniquement (§ Observabilité > Vérifier la remontée depuis l'application installée)
+TECHNO_TAGGER_SENTRY_SELFTEST=<seule variable de configuration lue à l'exécution ; 1 envoie un événement de test par côté (sidecar et webview), toute autre valeur rien>
+```
+
+### Variables Secrets
+
+```bash
+# Secrets GitHub Actions (même écran, onglet Secrets)
 TAURI_SIGNING_PRIVATE_KEY=<clé privée minisign de l'updater, contenu ou chemin>
 TAURI_SIGNING_PRIVATE_KEY_PASSWORD=<mot de passe de la clé ci-dessus>
-PRIMENG_LICENSE_KEY=<clé Community License, providePrimeNG({ license })>
+PRIMENG_LICENSE_KEY=<clé Community License, providePrimeNG({ license }) ; aussi dans `.env` en local>
 SENTRY_AUTH_TOKEN=<Organization Auth Token, scope org:ci non modifiable, upload des source maps de la webview et création de la release Sentry au tag>
 GITHUB_TOKEN=<fourni par Actions, publication de la Release et de l'image de la démo sur GHCR>
 RELEASE_APP_PRIVATE_KEY=<clé de la GitHub App de release, contenu intégral du fichier téléchargé ; frappe le token de release-please>
-# Variables Actions (non secrètes, onglet Variables au même endroit que les secrets)
-RELEASE_APP_CLIENT_ID=<Client ID de la GitHub App de release>
-SENTRY_DSN_SIDECAR=<DSN du projet Sentry Python `techno-tagger-sidecar`, région EU ; compilé dans le binaire du sidecar>
-SENTRY_DSN_UI=<DSN du projet Sentry JavaScript `techno-tagger-ui`, région EU ; compilé dans le bundle Angular>
-DOKPLOY_URL=<origine du tableau de bord Dokploy, sans slash final ; job `demo`>
-DOKPLOY_TOKEN=<clé d'API Dokploy, actif à pouvoir de déploiement ; job `demo`>
-DOKPLOY_COMPOSE_ID=<identifiant du compose de la démo dans Dokploy ; job `demo`>
+DOKPLOY_URL=<origine du tableau de bord Dokploy, sans slash final ; redéploiement de la démo>
+DOKPLOY_TOKEN=<clé d'API Dokploy, actif à pouvoir de déploiement ; redéploiement de la démo>
+DOKPLOY_COMPOSE_ID=<identifiant du compose de la démo dans Dokploy ; redéploiement de la démo>
 ```
 
-**Côté Dokploy** (onglet Environment du compose de la démo, pas un secret GitHub) :
-
-```bash
-DEMO_IMAGE=<image publiée par le job `demo`, ghcr.io/<owner>/techno-tagger-demo:latest ; X.Y.Z pour un retour arrière>
-```
-
-**Au runtime (machine utilisateur)** : **aucune variable de configuration**, hormis `TECHNO_TAGGER_SENTRY_SELFTEST` réservée au diagnostic. C'est la différence de fond avec une application 12-factor : il n'y a ni conteneur ni panneau d'administration où poser une valeur. La configuration vit à deux endroits, tous deux locaux :
+La configuration de l'utilisateur vit à deux endroits, tous deux locaux :
 
 | Réglage | Emplacement | Pourquoi |
 |---|---|---|
 | Clé API techno-scraper | Trousseau de l'OS via keyring (Credential Manager Windows) | Chiffré par l'OS, jamais exposé au JavaScript de la webview ([ADR-012](adrs/012-securite-cle-api-keyring.md)) |
-| Mode copie / déplacement, signal sonore, langue, dernière destination, seuils de matching | Store Tauri (fichier local) | Réglages non sensibles. L'URL de l'API n'en fait plus partie : constante du sidecar depuis le 2026-09-19 |
+| Mode copie / déplacement, signal sonore, langue, dernière destination, seuils de matching | Store Tauri (fichier local) | Réglages non sensibles. L'URL de l'API n'en est pas un : constante du sidecar |
 
-Lancé depuis les sources, le sidecar ne lit **aucun** DSN : `core/build_info.py` le fixe vide hors packaging, SDK inerte ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)). Le DSN n'entre que dans le binaire, gravé par `build.py` depuis `SENTRY_DSN_SIDECAR` : `.env` local (jamais commité) sur `just build-sidecar`, variables Actions en CI. Tester Sentry demande un binaire (cf. § Observabilité > Vérifier la remontée depuis l'application installée).
+Deux consignes de code bornent ces valeurs :
 
-```bash
-# Runtime, diagnostic uniquement (cf. § Observabilité > Vérifier la remontée depuis l'application installée)
-TECHNO_TAGGER_SENTRY_SELFTEST=<seule variable de configuration lue à l'exécution ; 1 envoie un événement de test par côté (sidecar et webview), toute autre valeur rien>
-```
-
-### Règles
-- ✅ **Aucun secret exploitable dans le binaire distribué** : ni clé API, ni token d'accès. Un `strings` sur un exécutable PyInstaller suffirait à l'extraire, et le dépôt est public. Les DSN Sentry font exception assumée : ils sont compilés par nécessité, et n'autorisent que l'**envoi** d'événements, jamais la lecture. Leur fuite permettrait au pire de polluer le quota, d'où leur présence dans le tableau de rotation.
-- ✅ **`.env` git-ignoré**, `.env.example` commité listant les clés sans valeurs.
-- ✅ **La clé API transite une seule fois** de l'interface vers le sidecar (commande `set_api_key`), puis vit exclusivement côté Python. Elle n'est jamais relue vers la webview, même masquée.
-- ✅ **Clé API en ASCII imprimable sans espace, 1280 caractères au plus** (`secrets.token_urlsafe()` produit le premier) : les en-têtes HTTP sont décodés en latin-1 côté API, une clé non-ASCII ne matcherait jamais. Le Credential Manager plafonne le secret à 2560 octets et l'écrit en UTF-16, au-delà `CredWrite` échoue (erreur 1783) : le sidecar refuse la commande avant l'écriture (`api_key_malformed`) et rattrape l'erreur Win32 brute du Credential Manager (`pywintypes.error`) comme une `KeyringError` (lecture : clé absente, écriture : `api_key_not_stored`).
-- ✅ **DSN vide = SDK inerte**, seul moyen de désactiver la remontée en développement, des deux côtés.
-
-### Anti-Patterns
-- ❌ **Committer une clé, même de test, même une minute** : le dépôt est public, l'historique git est indélébile, la rotation devient obligatoire et immédiate.
-- ❌ **Compiler une clé API partagée dans le binaire** : extractible, et sa révocation obligerait à rediffuser l'application à tout le monde ([ADR-012](adrs/012-securite-cle-api-keyring.md)).
-- ❌ **Faire transiter la clé de signature updater hors de ses deux emplacements prévus** (secrets GitHub Actions et gestionnaire de mots de passe, cf. § Backup & Recovery) : ni dans le dépôt, ni dans un artefact de CI, ni dans un log de build.
-- ❌ **Renvoyer la clé API à la webview** pour l'afficher dans les Settings : afficher un état (« une clé est enregistrée ») suffit, la valeur ne remonte jamais.
+- **Aucun secret exploitable dans le binaire distribué** : ni clé API ([ADR-012](adrs/012-securite-cle-api-keyring.md)), ni token d'accès, un `strings` sur un exécutable PyInstaller suffisant à les extraire. Les DSN Sentry font exception : compilés par nécessité, ils n'autorisent que l'**envoi** d'événements. Leur fuite permet au pire de polluer le quota, d'où leur rotation.
+- **La clé API transite une seule fois** de l'interface vers le sidecar (commande `set_api_key`), puis vit exclusivement côté Python. Elle n'est jamais relue vers la webview, même masquée : les Réglages affichent un état.
 
 ---
 
@@ -273,26 +250,25 @@ TECHNO_TAGGER_SENTRY_SELFTEST=<seule variable de configuration lue à l'exécuti
 
 ## Pipelines
 
-| Trigger | Étapes | Cible |
-|---------|--------|-------|
-| PR vers `main` ou `develop` (la PR `develop → main` teste l'état combiné de `develop`). Doc seule (`**/*.md`, `docs/**`) : les trois zones et `demo-image` sont sautées et le check `ci`, exigé par le ruleset, passe quand même | Ruff (check + format) + Mypy strict + pytest (`sidecar/`), ESLint + Prettier + `actionlint` + zizmor + typecheck + build Angular puis `just build-demo` + Vitest (`src/`), `just build-sidecar` + `just smoke-sidecar` (lance le binaire figé, exige la réponse `version` égale à celle de `package.json`) puis `cargo clippy --locked -- -D warnings` + `cargo fmt --check` (`src-tauri/`), plancher de coverage sur `sidecar/` et `src/`, `just audit-*` non bloquants (cf. § Dépendances) | Gate qualité |
-| Job `demo-image` de la même CI, mêmes déclencheurs, sauté comme les trois zones | Image de la démo construite **sans la pousser** (clé PrimeNG vide), lancée sous les contraintes du compose (lecture seule, `--cap-drop ALL`, `no-new-privileges`, limites de pids, de mémoire et de CPU), puis sondée : `/healthz` à `200` ; sur `/`, `/settings`, `/demo/scenario.json` et une URL inexistante à extension, la CSP et `X-Robots-Tag` lus depuis `demo/headers.conf` ; `Cache-Control: no-cache` sur le scénario ; `<app-root` dans `/settings` ; process non root. Inclus dans l'agrégateur `ci` | Gate qualité |
-| PR `release-please--*` (CI) | Trois zones et `demo-image` sautées (versions seulement) ; job `release-files` : chaque fichier d'`extra-files` de `release-please-config.json` doit figurer dans la PR | Gate de la PR de release |
-| Push `main` (CI) | Trois zones et `demo-image` sautées (arbre déjà testé par sa PR) ; jobs `caches-windows` et `caches-linux` : installation des dépendances verrouillées seule, pour garnir les caches que les PR lisent | Caches |
-| Push `main`, `workflow_dispatch` | release-please ouvre / met à jour la PR de release (CHANGELOG + bump des fichiers de version et des deux lockfiles, cf. § Propagation de la version). **Aucun build.** | - |
-| Merge PR release-please | Tag `vX.Y.Z`, puis **dans le même workflow** : build PyInstaller Windows → copie du binaire en `src-tauri/binaries/` avec son suffixe target-triple → `just smoke-sidecar` → `tauri build` → signature du bundle → publication de l'installeur et de `latest.json` sur la Release → URL de `latest.json` remplacées par les liens sous le tag → garde → publication de la Release (créée en draft) | GitHub Releases |
-| Merge PR release-please | Job `sentry-release`, en parallèle du build : release `techno-tagger@X.Y.Z` créée dans les deux projets Sentry, `set_commits: auto` | Sentry |
-| Merge PR release-please, **après le job `build`** | Job `demo` : image de la démo construite au tag et poussée sur GHCR (`latest` et `X.Y.Z`), puis **une seule requête** `POST` sur l'API de redéploiement de Dokploy (secrets `DOKPLOY_URL`, `DOKPLOY_TOKEN`, `DOKPLOY_COMPOSE_ID`) | GHCR, puis Dokploy |
+| Trigger | Étapes | Environnement Cible |
+|---------|--------|---------------------|
+| PR vers `main` ou `develop` (la PR `develop → main` teste l'état combiné de `develop`). Diff purement documentaire (markdown, `docs/`) : les vérifications lourdes sont sautées et le check `ci`, exigé par le ruleset, passe quand même | Lint, format, typage, tests et plancher de coverage (`sidecar/`, `src/`), lint des workflows, build Angular du desktop et de la démo, sidecar figé démarré (version égale à celle de `package.json`), Clippy et format (`src-tauri/`), image de la démo construite **sans la pousser** puis sondée sous les contraintes du compose (lecture seule, sans capability, `no-new-privileges`, limites de pids, de mémoire et de CPU) : `/healthz` à `200` ; sur `/`, `/settings`, `/demo/scenario.json` et une URL inexistante à extension, la CSP et `X-Robots-Tag` lus depuis `demo/headers.conf` ; `Cache-Control: no-cache` sur le scénario ; `<app-root` dans `/settings` ; process non root, audit non bloquant (§ Dépendances) | Gate qualité |
+| PR de release (`release-please--*`) | Vérifications lourdes sautées (versions seulement) ; chaque fichier d'`extra-files` de `release-please-config.json` doit figurer dans la PR | Gate de la PR de release |
+| Push `main` | Vérifications lourdes sautées (arbre déjà testé par sa PR), dépendances installées pour garnir les caches que les PR lisent | Caches |
+| Push `main`, `workflow_dispatch` | release-please ouvre ou met à jour la PR de release (CHANGELOG + bump, cf. § Propagation de la version). **Aucun build.** | - |
+| Merge de la PR de release | Tag `vX.Y.Z` puis, **dans le même workflow**, build Windows (sidecar figé et démarré, puis `tauri build` signé) → installeur et `latest.json` sur la Release, URL ramenées sous le tag → garde des artefacts → publication de la Release (créée en draft) | GitHub Releases |
+| Merge de la PR de release, en parallèle du build | Release `techno-tagger@X.Y.Z` créée dans les deux projets Sentry, commits rattachés | Sentry |
+| Merge de la PR de release, **après le build** | Image de la démo construite au tag et poussée sur GHCR (`latest` et `X.Y.Z`), puis **une seule requête** de redéploiement à l'API de Dokploy | GHCR, puis Dokploy |
 
-> ℹ️ **Token de la GitHub App de release** pour release-please seul (secrets en § Gestion des Secrets) ; les jobs `build`, `sentry-release` et `demo` gardent le `GITHUB_TOKEN`.
+> ℹ️ **Token de la GitHub App de release** pour release-please seul (secrets en § Gestion des Secrets) ; la publication et la démo gardent le `GITHUB_TOKEN`.
 >
-> 🔴 **Le build est chaîné en `needs:` dans le workflow release-please**, conditionné à `release_created`, jamais sur `on: push: tags` : il reçoit les outputs `id`, `tag_name` et `version`.
+> 🔴 **Le build est chaîné en `needs:` dans le workflow release-please**, jamais sur `on: push: tags`.
 
-> **Job `demo`** : `needs: [release-please, build]`, donc la démo ne part qu'après l'installeur publié : un `build` en échec la saute. Pas de nouvelle tentative automatique sur le `POST` : une requête acceptée dont la réponse arrive trop tard, rejouée, lancerait un second redéploiement. Un échec se relance à la main (« Re-run job »), GitHub l'envoie par email, sans toucher à l'installeur. Un lot uniquement `chore:` ne crée pas de release, donc ne redéploie pas la démo. Le build de release tourne sans cache : un secret BuildKit n'entre pas dans la clé du cache de couche, donc réutiliser celui du CI publierait la démo avec une clé PrimeNG vide.
+> **Sentry en parallèle du build, volontairement** : coupler la distribution à l'observabilité ferait perdre l'installeur sur un incident Sentry. L'upload des source maps crée la release si elle manque.
 
-> Pas de hooks pre-commit : la CI joue le même trio sur chaque PR, un `.pre-commit-config.yaml` ferait doublon.
+> **Démo** : elle ne part qu'après l'installeur publié, un build en échec la saute. Pas de nouvelle tentative automatique sur la requête de redéploiement : une requête acceptée dont la réponse arrive trop tard, rejouée, en lancerait un second. Un échec se relance à la main (« Re-run job »), GitHub l'envoie par email, sans toucher à l'installeur. Un lot uniquement `chore:` ne crée pas de release, donc ne redéploie pas la démo. L'image de release se construit sans cache : un secret BuildKit n'entre pas dans la clé du cache de couche, donc réutiliser celui de la CI publierait la démo avec une clé PrimeNG vide.
 
-> **Runners gratuits et illimités** grâce au dépôt public, y compris macOS le jour où cette cible reviendra ([ADR-021](adrs/021-visibilite-du-depot.md)).
+> Pas de hooks pre-commit : la CI joue les mêmes vérifications sur chaque PR, un `.pre-commit-config.yaml` ferait doublon.
 
 ## Rollback
 
@@ -306,7 +282,7 @@ Il n'y a **rien à faire redescendre côté application** : aucun serveur ne la 
 1. **Dépublier la Release fautive** (la repasser en draft) pour que `latest.json` cesse d'être servi. Les installations non encore mises à jour arrêtent immédiatement de la voir ; celles qui l'ont déjà prise ne reviennent pas en arrière pour autant. Le tag Git, lui, reste : il ne disparaît pas quand la Release repasse en brouillon.
 2. `hotfix/<slug>` depuis `main` (revert d'un changement livré compris : jamais de commit direct sur `main`) → PR titrée `fix:` → merge → PR release-please → **nouveau tag `PATCH`**. Jamais de suppression du tag fautif, qui fausserait le CHANGELOG sans rien corriger chez personne.
 3. Vérifier la nouvelle Release : installeur + `latest.json` présents, smoke test d'installation et de mise à jour.
-4. **Prévenir les utilisateurs à la main** si la version fautive a pu être installée. C'est le seul canal disponible : aucun mécanisme ne permet de forcer une mise à jour ni de savoir qui tourne sur quelle version.
+4. **Prévenir les utilisateurs à la main** si la version fautive a pu être installée : c'est le seul canal disponible (§ Flux Hotfix).
 
 **Démo web** : un vrai retour arrière est possible, sans rebuild ni commit.
 1. Dans Dokploy, onglet Environment du compose de la démo, poser `DEMO_IMAGE` sur la version précédente (`…-demo:X.Y.Z`, `ghcr.io/<owner>/techno-tagger-demo`).
@@ -319,94 +295,76 @@ Il n'y a **rien à faire redescendre côté application** : aucun serveur ne la 
 
 > **Cas particulier, le sidecar en quarantaine après mise à jour** : un binaire recompilé change d'empreinte et peut redevenir un faux positif alors que le précédent était exclu. Ce n'est pas une régression de code et un roll-forward n'y changerait rien, il faut refaire l'exclusion antivirus.
 
-## Mise en place de la démo
-
-Configuration posée le 2026-10-26 avec la release 1.1.0. Procédure d'origine pas à pas : [spec 04 de la démo](superpowers/specs/demo-web-publique/04-image-et-deploiement-design.md). État à reconstituer si Dokploy est à refaire (cf. § Backup & Recovery) :
-
-- **DNS** : un enregistrement `demo-techno-tagger` de même cible que l'apex du domaine
-- **Dokploy** : projet `Techno Tagger`, environment par défaut `production`, service Compose `techno-tagger-demo` depuis GitHub (branche `main`, fichier `demo/compose.yaml`). **Isolated Deployment** activé, **déploiement automatique coupé** (la CI déclenche), `DEMO_IMAGE` sur `latest` (onglet Environment), domaine `demo-techno-tagger.thibaud-geisler.com` vers le service `demo` sur le port `8080` en HTTPS Let's Encrypt, **aucun middleware d'en-têtes** attaché
-- **Premier déploiement par le bouton Deploy**, une fois l'image publiée
-- **GHCR** : le paquet de la démo doit être **public** pour que Dokploy le tire sans identifiants (relevé public à l'issue du premier run, 2026-10-26). S'il naît privé, le passer en public puis relancer le job `demo`
-- **Sonde de disponibilité externe** (le service déjà utilisé pour le portfolio) : requête HTTP sur `https://demo-techno-tagger.thibaud-geisler.com/healthz` toutes les 5 minutes, alerte email au changement d'état. Elle ne surveille pas l'échéance du certificat, option payante du service (relevé le 2026-10-26). Pour éprouver la chaîne d'alerte, pointer la sonde sur `/nope.js` (404) : une route sans extension ne convient pas, la démo y répond `index.html` en `200`
-- **Portfolio** (dans son dépôt) : le bouton « Voir la démo » ouvre un nouvel onglet (`target="_blank" rel="noopener noreferrer"`), sans `?lang` (la langue du navigateur décide) ; les pages `/fr/contact` et `/en/contact` ciblées par le bandeau existent ; les cookies du portfolio restent **sans attribut `Domain=`**, un cookie posé sur le domaine parent serait lisible par le sous-domaine de la démo
-
 ## Checklist Pré-MEP
 
 Items à valider avant le tout premier merge sur `main` déclenchant la première publication.
 
 ### Bootstrap technique
 
-- [x] **PyInstaller en `--onedir`** (vérifié le 2026-10-22 ; aucun répertoire de travail à fixer : le bootloader résout `_internal/` depuis l'exécutable, application installée fonctionnelle) : exécutable dans `externalBin`, dépendances (`_internal/`) dans `bundle.resources`. Mode retenu sur mesure, 335 ms contre 2282 ms au démarrage (cf. § Performance et [ADR-015](adrs/015-cibles-distribution-windows.md))
-- [x] **Paire de clés updater générée** : `tauri signer generate -w ~/.tauri/techno-tagger.key`, clé publique dans `tauri.conf.json` (contenu littéral, **pas un chemin**), clé privée + mot de passe dans les secrets GitHub **et** dans le gestionnaire de mots de passe (cf. § Backup & Recovery) (2026-10-20)
-- [x] **`tauri.conf.json` pointe `"version": "../package.json"`** (vérifié le 2026-10-22) : supprime un fichier de version à synchroniser
-- [x] **Suffixe target-triple du sidecar** (vérifié le 2026-10-22) : `tagger-x86_64-pc-windows-msvc.exe`, sans quoi Tauri ne trouve pas le binaire externe, avec `"externalBin": ["binaries/tagger"]` (chemin relatif à `src-tauri/`, suffixe ajouté par Tauri)
-- [x] **`target/release/` hors cache CI** (sidecar remplacé à la mise à jour 0.10.0 → 0.11.0, 2026-10-21), ou purgé de la copie du sidecar avant le build : couvert par le nettoyage de `Swatinem/rust-cache` (cf. § Remplacement du sidecar à la mise à jour), à revérifier si cette action change
-- [x] **Contrôle de version UI ↔ sidecar au démarrage** (écran bloquant `versionMismatch`, vérifié le 2026-10-22) : refuser de lancer un run si les deux versions diffèrent, filet contre le sidecar non remplacé
-- [x] **Sortie NDJSON vidée à chaque ligne** (vérifié le 2026-10-22) : `line_buffering=True` posé sur `stdout` au démarrage, un binaire PyInstaller derrière un pipe ne respectant ni `-u` ni `PYTHONUNBUFFERED` : sans lui, l'interface paraît figée pendant tout le run (cf. [ADR-005](adrs/005-sidecar-python-protocole-ndjson.md))
-- [x] **Backend keyring forcé explicitement** (clé relue après relance de l'application installée, 2026-10-21) : les backends sont découverts par *entry points*, donc `copy_metadata("keyring")` dans `tagger.spec` (doublon voulu du `hook-keyring.py` de PyInstaller) avec les hidden imports `win32ctypes.pywin32.win32cred` et `win32ctypes.pywin32.pywintypes`, et la découverte est court-circuitée par `keyring.set_keyring(WinVaultKeyring())` au démarrage (`__main__.py`), non par `PYTHON_KEYRING_BACKEND` (l'environnement du sidecar est hérité du process parent, hors de portée de son code). Sans cela le bundle lève `No recommended backend was available` **au runtime chez l'utilisateur** (cf. [ADR-012](adrs/012-securite-cle-api-keyring.md)).
-- [x] **`target-branch: main` valide sur le flux `develop → main`** : release-please raisonne sur une branche de vérité unique, et ce flux n'est documenté nulle part de son côté (cf. [VERSIONS.md](VERSIONS.md) § release-please). Confirmé au premier run (`v0.1.0`) : le squash-merge de la PR est un commit ordinaire de `main`, rien à régler
-- [x] **`extra-files` a bumpé les deux manifestes TOML** (tous trois en 0.11.0, 2026-10-21) : après la première release, `src-tauri/Cargo.toml` et `sidecar/pyproject.toml` portent la même version que `package.json`. Un `jsonpath` qui ne matche rien **n'échoue pas**, il ne fait rien : `sidecar/tests/unit/test_main.py` le rattrape au commit suivant, pas au moment du tag
-- [x] **WebView2 présent sur le runner `windows-2025`** (l'application construite en CI s'ouvre, 2026-10-21) : sa présence sur l'image n'est pas confirmée (cf. [VERSIONS.md](VERSIONS.md) § GitHub Actions). Son absence casse `tauri build`, ou pire produit un installeur dont l'application ne s'ouvre pas
-- [x] **Releases Sentry créées dans les deux projets** : job `sentry-release` de `release-please.yml`, matrice sur `techno-tagger-ui` et `techno-tagger-sidecar`, `set_commits: auto` (d'où le `fetch-depth: 0`). Sans la release des deux côtés, une erreur de webview et une erreur de sidecar ne se croisent sur aucune livraison. Confirmé le 2026-10-19 (`v0.9.0`), 2 commits rattachés
-- [x] **Source maps de la webview uploadées puis purgées** (0 restante dans le log du build `v0.11.0`, 2026-10-21) : `sourceMap: { hidden: true }` en configuration `production`, puis le script npm `sourcemaps`, que `pnpm build` enchaîne : upload par `sentry-cli` (un échec émet `::warning::` sans bloquer, l'installeur ne dépend pas de Sentry), puis purge des `.map` **bloquante** (`test $left -eq 0`) avant que `tauri build` n'embarque `frontendDist`. `tauri-codegen` n'écarte aucune extension : une map oubliée met tout le TypeScript d'origine dans l'installeur. Sentry résout par les Debug IDs qu'`@angular/build` injecte, pas par le chemin des fichiers. Upload confirmé le 2026-10-19 (`v0.9.0`)
-- [x] **`pnpm-workspace.yaml` créé** (vérifié le 2026-10-22) : même sans monorepo : depuis pnpm 11, `.npmrc` n'accepte plus que l'auth et le registry, et `allowBuilds: { esbuild: true }` doit y vivre
-- [x] **Ruff interdit `asyncio.get_event_loop` et `sqlite3.version`** (vérifié le 2026-10-22) : via `banned-api`, les deux étant supprimés ou durcis en Python 3.14. Fait porter la garantie par la CI plutôt que par la vigilance
-- [x] **Actions CI pinnées** (aucune action sur un tag flottant, vérifié le 2026-10-22) : chaque action sur le SHA de son tag, jamais sur un tag flottant, pour que Dependabot propose chaque montée par une PR
-- [x] **Réglages du dépôt** : appliqués et relevés le 2026-11-17 (rulesets `main`, `develop` et tags, CodeQL, secret scanning, signalement privé, immutable releases, alertes et security updates Dependabot), aucun écart
-- [x] **Permissions minimales dans `capabilities/default.json`** (vérifié le 2026-10-23, plugin `fs` retiré) : `shell` restreint au seul sidecar, plus `dialog`, `store`, `os`, `opener`, `updater`, et les gestes de fenêtre de la barre de titre maison (`core:window` : fermer, réduire, agrandir, déplacer). Aucune permission large « au cas où ». `opener` est requis par le lien vers la fiche source et par le bouton « Ouvrir le dossier des logs » des Réglages, qui s'appuie sur `opener:allow-reveal-item-in-dir`, déjà accordé, sans nouvelle permission : en Tauri v2, l'ouverture d'un chemin ou d'une URL ne relève plus de `shell`
-- [x] **Instance unique activée** (vérifié le 2026-10-22) : plugin `single-instance` : deux fenêtres signifieraient deux sidecars écrivant le même plan de run
-- [x] **Préfixe `\\?\` sur les accès aux fichiers musicaux** (tags, renommage, rollback, `extended_path` vérifié le 2026-10-22) : la limite de 260 caractères est franchie par une bibliothèque profonde plus un renommage ; `LongPathsEnabled` est désactivée par défaut chez l'utilisateur et l'application ne peut pas l'activer
-- [x] **Durcissement Sentry en place et testé** : `data_collection` fermé catégorie par catégorie (variables de frame comprises), `server_name` fixe, messages d'exception masqués hors liste fermée, scrubbing des chemins. Ces réglages sont **la seule protection** ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)). Confirmé le 2026-10-19 sur l'application installée (`v0.9.0`)
-- [x] **Icônes et branding** (2026-10-22 : logo généré par `tauri icon`, éditeur « Empiric Mind » ; le changement d'éditeur, clé de registre de l'installeur comprise, est à revérifier sur la mise à jour suivante) : jeu d'icônes Tauri généré, nom de produit et éditeur cohérents dans l'installeur
-
-> Items techniques et de bootstrap, à valider empiriquement. Pas d'ADR : aucune décision architecturale structurelle, celles-ci vivent dans `adrs/`.
+- [x] **PyInstaller en `--onedir`** : exécutable dans `externalBin`, `_internal/` dans `bundle.resources`, aucun répertoire de travail à fixer (2026-10-22 ; mesure au § Benchmarks, [ADR-015](adrs/015-cibles-distribution-windows.md))
+- [x] **Paire de clés updater générée** (`tauri signer generate -w ~/.tauri/techno-tagger.key`) : clé publique en contenu littéral dans `tauri.conf.json`, **pas un chemin**, clé privée et mot de passe dans les secrets GitHub **et** le gestionnaire de mots de passe (2026-10-20)
+- [x] **Version de `tauri.conf.json` lue dans `package.json`** (2026-10-22, § Propagation de la version)
+- [x] **Suffixe target-triple du sidecar** : `tagger-x86_64-pc-windows-msvc.exe`, avec `"externalBin": ["binaries/tagger"]` relatif à `src-tauri/` (2026-10-22)
+- [x] **`target/release/` hors cache CI** : sidecar remplacé à la mise à jour 0.10.0 → 0.11.0 (2026-10-21), à revérifier si `Swatinem/rust-cache` change
+- [x] **Contrôle de version UI ↔ sidecar au démarrage** : écran bloquant `versionMismatch` (2026-10-22)
+- [x] **Sortie NDJSON vidée à chaque ligne** : `line_buffering` sur `stdout`, sans quoi l'interface paraît figée pendant tout le run (2026-10-22)
+- [x] **Backend keyring forcé** (`WinVaultKeyring`) : clé relue après relance de l'application installée (2026-10-21)
+- [x] **release-please sur le flux `develop → main`** : le squash-merge de la PR est un commit ordinaire de `main`, rien à régler (`v0.1.0`)
+- [x] **`extra-files` bumpe les deux manifestes TOML** : les trois versions à 0.11.0 (2026-10-21)
+- [x] **WebView2 sur le runner `windows-2025`** : l'application construite en CI s'ouvre (2026-10-21). Son absence casse `tauri build`, ou pire produit un installeur dont l'application ne s'ouvre pas
+- [x] **Releases Sentry créées dans les deux projets**, 2 commits rattachés (2026-10-19, `v0.9.0`)
+- [x] **Source maps de la webview uploadées puis purgées** : 0 restante au build `v0.11.0` (2026-10-21), purge **bloquante**, upload en échec non bloquant, une map oubliée mettant tout le TypeScript d'origine dans l'installeur. Upload confirmé le 2026-10-19 (`v0.9.0`)
+- [x] **`pnpm-workspace.yaml` présent** même sans monorepo, pour `allowBuilds` (2026-10-22)
+- [x] **Ruff interdit `asyncio.get_event_loop` et `sqlite3.version`** (2026-10-22)
+- [x] **Actions CI pinnées** sur le SHA de leur tag, aucune sur un tag flottant (2026-10-22)
+- [x] **Permissions minimales** : `shell` restreint au seul sidecar, aucune permission large, plugin `fs` retiré (2026-10-23)
+- [x] **Instance unique** : deux fenêtres signifieraient deux sidecars écrivant le même plan de run (2026-10-22)
+- [x] **Préfixe `\\?\` sur les accès aux fichiers musicaux** (tags, renommage, rollback) : limite de 260 caractères, `LongPathsEnabled` étant désactivée par défaut chez l'utilisateur (2026-10-22)
+- [x] **Durcissement Sentry en place et testé**, **seule protection** ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)) : confirmé sur l'application installée (2026-10-19, `v0.9.0`)
+- [x] **Icônes et branding** : jeu `tauri icon`, éditeur « Empiric Mind » (2026-10-22). Le changement d'éditeur, clé de registre de l'installeur comprise, est à revérifier sur une mise à jour
 
 ### Revue globale de l'app
 
-- [x] **`/simplify`** : passe qualité sur toute la branche. Seul écrivain de la chaîne, donc seul et en premier (2026-10-23, 4 angles sur les 136 fichiers de production, 25 findings appliqués, le reste écarté avec raison)
-- [x] **`/code-review`** + **`Agent(code-reviewer)`** : correctness et conformité aux `.claude/rules/**`, en parallèle (2026-10-23, `/code-review high` sur le diff, `code-reviewer` sur les rules, 3 agents de correctness par zone : 5 bugs sidecar, 7 UI, 5 Tauri / CI)
-- [x] **Appliquer les findings retenus** : dernière écriture avant le gel du code (2026-10-23, tous corrigés avec tests, gate vert)
-- [x] **`/security-review`** : seul et en dernier, sur l'état gelé (2026-10-23, aucune vulnérabilité à confiance élevée sur le diff complet)
-
-> Points de vigilance connus, sans que la revue s'y limite : clé API dans les logs et les rapports, chemins et titres de morceaux dans les payloads Sentry.
+- [x] **Chaîne de revue sur l'application entière** : 2026-10-23, 136 fichiers de production. Passe qualité sous 4 angles : 25 findings appliqués, le reste écarté avec raison. Correctness et conformité : 5 bugs sidecar, 7 UI et 5 Tauri / CI, tous corrigés avec tests, gate vert
+- [x] **Vérification de l'app lancée** : 2026-10-23, application installée 0.11.0 éprouvée sans clé API puis sidecar renommé ; recette de vérification jouée, clé API absente de ses sorties
+- [x] **Revue de sécurité, seule et en dernier** : 2026-10-23, diff complet, aucune vulnérabilité à confiance élevée
 
 ### Cohérence documentaire
 
-- [x] **BRAINSTORM.md** : auditer le doc dans son ensemble et identifier les écarts entre la vision / les features et l'implémentation livrée (audité le 2026-10-23)
-- [x] **ARCHITECTURE.md** : auditer le doc dans son ensemble (ADRs compris) et identifier les écarts avec le code, dont le mécanisme de déclenchement du build signalé en § Pipelines (audité le 2026-10-23, 4 ADRs annotés, mécanisme de build conforme à `release-please.yml`)
-- [x] **DESIGN.md** : auditer le doc dans son ensemble et identifier les écarts entre le design system et l'interface livrée (audité le 2026-10-22, delta barre de titre et modales le 2026-10-23)
-- [x] **VERSIONS.md** : confronter les versions documentées à celles réellement installées (`pyproject.toml`, `package.json`, `Cargo.toml`), et vérifier que les incertitudes de sa checklist ont toutes été levées par le premier build (audité le 2026-10-23, incertitudes levées par les builds 0.9.0 à 0.11.0, les restantes marquées « Non vérifié » dans VERSIONS.md)
-- [x] **PRODUCTION.md** : auditer le doc dans son ensemble et vérifier que toutes les procédures documentées sont effectivement en place (secrets, sauvegarde de la clé, alertes, rotation) (audité le 2026-10-23, procédures hors dépôt laissées non vérifiées)
-- [x] **README.md** : présentation, stack, getting started, liens docs, complété une fois les autres docs stabilisées. Rester factuel : « récupère des métadonnées via une API », pas « scrape Beatport » ([ADR-021](adrs/021-visibilite-du-depot.md)) (audité le 2026-10-23)
+- [x] **BRAINSTORM.md** : audité contre les features livrées (2026-10-23)
+- [x] **ARCHITECTURE.md** : audité, ADRs compris (2026-10-23, 4 ADRs annotés)
+- [x] **DESIGN.md** : audité contre l'interface livrée (2026-10-22, delta barre de titre et modales le 2026-10-23)
+- [x] **VERSIONS.md** : confronté aux versions installées (2026-10-23, incertitudes levées par les builds 0.9.0 à 0.11.0 ou marquées « Non vérifié »)
+- [x] **PRODUCTION.md** : audité (2026-10-23, procédures hors dépôt laissées non vérifiées)
+- [x] **README.md** : présentation, stack, getting started et liens docs (2026-10-23)
 
 > **Pas de sous-section conformité légale / RGPD.** Outil personnel non commercialisé, sans compte, sans analytics et sans cookie ; le durcissement du SDK garantit qu'aucune donnée personnelle ne quitte la machine, et c'est un **test** qui tient cette garantie, pas une page de mentions ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)). Si la distribution s'élargissait au-delà du cercle amical, cette section serait à ouvrir, en commençant par informer que les plantages remontent.
 
 ### Validation technique finale
 
-> Les quatre recettes ci-dessous se lancent depuis **Git Bash**, jamais PowerShell (`bash` y résout vers le lanceur WSL de `System32` et échoue en `execvpe(/bin/bash) failed`). La CI rejoue exactement les mêmes étapes sur chaque PR (cf. § Pipelines).
+> Les recettes `just` se lancent depuis **Git Bash**, jamais PowerShell (`bash` y résout vers le lanceur WSL de `System32` et échoue en `execvpe(/bin/bash) failed`).
 
-- [x] **`just lint`** : Ruff + Ruff format (`sidecar/`), ESLint + Prettier (`src/`), `cargo clippy -- -D warnings` + `cargo fmt --check` (`src-tauri/`), `actionlint` (workflows) (2026-10-23)
-- [x] **`just typecheck`** : `tsc --noEmit` sur les deux tsconfig Angular, Mypy strict sur `sidecar/src` et `sidecar/tests` (2026-10-23)
-- [x] **`just test`** : pytest et Vitest avec le plancher de couverture 80 % bloquant sur `sidecar/` et `src/`
-- [x] **`just build`** : binaire PyInstaller du sidecar (`build-sidecar`) puis installeur NSIS (`tauri build`) (2026-10-23, installeur NSIS produit localement)
-- [x] **Smoke test du livrable** : installer le bundle produit sur une machine ou VM propre, lancer, saisir une clé, faire un run complet sur quelques morceaux (2026-10-21, installeur de la Release chez un utilisateur réel)
-- [x] **Test de sécurité vert** : la clé API n'apparaît ni dans les logs, ni dans les rapports, ni dans les payloads Sentry ; aucun chemin ni titre de morceau dans les payloads Sentry (2026-10-23, clé absente des logs, rapports, exports et sorties de la recette `/verify` ; `sentry_probe` et `selftest_probe` sans chemin ni titre)
+- [x] **`just lint`** : lint et format des trois zones, lint des workflows (2026-10-23)
+- [x] **`just typecheck`** : webview et sidecar (2026-10-23)
+- [x] **`just test`** : pytest et Vitest, plancher de couverture 80 % bloquant sur `sidecar/` et `src/`
+- [x] **`just build`** : installeur NSIS produit localement (2026-10-23)
+- [x] **Réglages du dépôt** : appliqués et relevés le 2026-11-17 (rulesets `main`, `develop` et tags, CodeQL, secret scanning, signalement privé, immutable releases, alertes et security updates Dependabot), aucun écart
+- [x] **Smoke test du livrable** : installeur de la Release chez un utilisateur réel (2026-10-21)
+- [x] **Test de sécurité** : clé API absente des logs, rapports, exports, sorties de vérification et payloads Sentry, ces derniers sans chemin ni titre de morceau (2026-10-23)
 
 ## Checklist Post-MEP
 
 Items one-shot après la première Release publiée, nécessitant qu'elle soit accessible publiquement.
 
-- [x] **`latest.json` accessible sans authentification** (2026-10-21, v0.11.0) : `curl -L https://github.com/thibaud57/techno-tagger/releases/latest/download/latest.json` rend le manifeste, avec `version`, `platforms.windows-x86_64.url` et `.signature` renseignés
-- [x] **Chaîne de mise à jour vérifiée en réel** : machine en version N-1, l'updater détecte, télécharge, **vérifie la signature**, installe et relance (2026-10-21, 0.10.0 → 0.11.0)
-- [x] **Installation depuis zéro sur une machine tierce** (2026-10-21) : celle d'un des utilisateurs réels, pas une VM : SmartScreen, antivirus et trousseau s'y comportent différemment
-- [x] **Faux positif antivirus mesuré** : soumission de l'installeur et du sidecar à VirusTotal pour connaître l'ampleur réelle, et signalement aux éditeurs concernés si le blocage est bloquant (2026-10-21, § Benchmarks)
-- [x] **Chaîne d'alerte Sentry** : self-test côté sidecar et côté webview (§ Observabilité > Vérifier la remontée depuis l'application installée), vérifier la réception de l'issue **et** de l'email. Confirmé le 2026-10-19 (`v0.9.0`), exception capturée comprise
-- [x] **Payload Sentry inspecté en vrai** : ouvrir l'event du self-test dans l'interface Sentry et confirmer l'absence de variables locales, de nom de machine, de chemin utilisateur et de titre de morceau. Confirmé le 2026-10-19 (`v0.9.0`)
-- [x] **Clé API révoquée testée** : avec une clé invalide, le run s'arrête après trois `403` consécutifs avec un message nommant la clé, pas 100 échecs indiscernables d'une panne réseau (2026-10-23, sidecar contre la vraie API avec une clé invalide : 3 × 403 puis `api_key_rejected` « run stopped after repeated api key rejections », aucun `run_finished`)
-- [x] **Release Sentry créée au tag** : la version publiée existe côté Sentry avant tout incident, sans quoi elle naîtra du premier crash, sans commits ni deploy. Confirmé le 2026-10-19 (`v0.9.0`)
-- [x] **Issue de retour vérifiée en réel** : depuis l'application installée, « Envoyer ce rapport » sur un run réel ouvre l'Issue Form `matching-report.yml` pré-rempli sans troncature et l'Explorateur sur l'export ; envoyée depuis un compte non collaborateur, export glissé, l'issue porte le label `matching-report`. Vérifié le 2026-10-19 (`v0.9.0`) ; label posé à la création depuis un compte non collaborateur le 2026-10-23 (issue #105)
-
-> **Déjà vérifié sur build local au bootstrap**, ce qui ne coche aucun item ci-dessus (ils exigent une Release publiée) mais évite de tout reprendre à l'aveugle. Sur un event réel des deux projets : arrivée de l'issue, `release` identique de part et d'autre (`techno-tagger@0.0.0`, parsée en semver), `environment: production`, `server_name` fixe et non le nom de machine, aucune breadcrumb, aucune variable locale dans les frames, et chemin utilisateur masqué en `<user>` par les deux scrubbers. Ce qui restait à couvrir (l'**email**, un **titre de morceau** dans un payload, une application **installée**) l'est depuis le 2026-10-19, par le self-test de la `v0.9.0`.
+- [x] **`latest.json` accessible sans authentification** : `curl -L https://github.com/thibaud57/techno-tagger/releases/latest/download/latest.json` rend `version`, `platforms.windows-x86_64.url` et `.signature` (2026-10-21, `v0.11.0`)
+- [x] **Chaîne de mise à jour en réel** : depuis N-1, détection, téléchargement, **vérification de la signature**, installation et relance, sur le poste de développement et chez un utilisateur réel (2026-10-21, 0.10.0 → 0.11.0)
+- [x] **Installation depuis zéro sur une machine tierce** : celle d'un utilisateur réel, pas une VM, SmartScreen, antivirus et trousseau s'y comportant différemment (2026-10-21)
+- [x] **Faux positif antivirus mesuré** : installeur et sidecar soumis à VirusTotal (2026-10-21, § Benchmarks)
+- [x] **Chaîne d'alerte Sentry** : self-test des deux côtés, issue **et** email reçus, exception capturée comprise (2026-10-19, `v0.9.0`)
+- [x] **Payload Sentry inspecté** : ni variable locale, ni nom de machine, ni chemin utilisateur, ni titre de morceau (2026-10-19, `v0.9.0`)
+- [x] **Clé API invalide** : contre la vraie API, 3 × `403` puis `api_key_rejected`, aucun `run_finished` (2026-10-23)
+- [x] **Release Sentry présente dès le tag** (2026-10-19, `v0.9.0`)
+- [x] **Issue de retour en réel** : « Envoyer ce rapport » ouvre l'Issue Form `matching-report.yml` pré-rempli sans troncature et l'Explorateur sur l'export (2026-10-19, `v0.9.0`) ; envoyée d'un compte non collaborateur, elle porte le label `matching-report` (2026-10-23, issue #105)
 
 ---
 
@@ -420,24 +378,23 @@ Items one-shot après la première Release publiée, nécessitant qu'elle soit a
 | Dépendances Node (pnpm) | Mensuelle / sur CVE | PR Dependabot (écosystème `npm`) → CI verte → merge |
 | Crates Rust (cargo) | Mensuelle / sur CVE | PR Dependabot (écosystème `cargo`) → CI verte → merge |
 | Actions GitHub | Mensuelle | PR Dependabot (écosystème `github-actions`) |
-| Images de base de la démo (`node`, `nginx-unprivileged`) | Mensuelle | PR Dependabot (écosystème `docker`, dossier `/demo`) → CI verte, `demo-image` comprise → merge. Une montée de Node se fait avec `devEngines.runtime` : `test_demo_image_coherence.py` échoue sinon |
+| Images de base de la démo (`node`, `nginx-unprivileged`) | Mensuelle | PR Dependabot (écosystème `docker`, dossier `/demo`) → CI verte, sonde de l'image comprise → merge. Une montée de Node se fait avec `devEngines.runtime` : `test_demo_image_coherence.py` échoue sinon |
 | Tauri (majeure) | Sur release majeure | PR dédiée, guide de migration, **build + smoke test d'installation obligatoires** avant merge |
 | Angular / PrimeNG (majeures) | Sur release majeure | PR dédiée, `ng update`, vérification visuelle des écrans |
 | Runtime Python du sidecar | Sur fin de support | Bump dans `pyproject.toml` et `.python-version`, rebuild PyInstaller, **retester les faux positifs antivirus** |
 | Runtime Node du build | Au passage LTS de la ligne suivante | Bump manuel de `devEngines.runtime` (Dependabot ne le monte pas, dependabot-core#13722) et du tag de `demo/Dockerfile`. Prochaine échéance : Node 28, calendrier nodejs/Release à revérifier |
-| Outils (uv, pnpm) | Sur montée retenue dans VERSIONS.md | Bump de `required-version` et `uv_build` dans `sidecar/pyproject.toml`, ou de `devEngines.packageManager` dans `package.json` (puis `pnpm install` pour le lockfile) : seuls endroits où vivent ces versions, la CI les lit |
+| Outils (uv, pnpm) | Sur montée retenue dans VERSIONS.md | uv : bump de `required-version` et `uv_build` dans `sidecar/pyproject.toml`. pnpm : `devEngines.packageManager` dans `package.json` (puis `pnpm install` pour le lockfile) **et** `PNPM_VERSION` de `demo/Dockerfile`, `test_demo_image_coherence.py` échouant sinon |
 | Licence PrimeNG Community | Annuelle | Renouvellement gratuit, mise à jour du secret `PRIMENG_LICENSE_KEY`. Clé valable 12 mois avec 30 jours de grâce, décidée par l'[ADR-003](adrs/003-primeng-community-license.md) (cf. [VERSIONS.md § PrimeNG et PrimeIcons](VERSIONS.md#primeng-et-primeicons)) : cette ligne et les entrées `PRIMENG_LICENSE_KEY` des tableaux de secrets tombent si la bibliothèque change |
 
-**Dependabot** : hors de sa portée, `devEngines.runtime` (ligne ci-dessus), les images de runner, le script actionlint de `ci.yml`, la version de zizmor et le `minimum-version` du Justfile. Les crates Tauri (`cargo`) et leurs paquets `@tauri-apps` (`npm`) montent par deux PR distinctes alors que la CI ne lance jamais `tauri build` : `test_the_tauri_crates_and_their_npm_packages_are_aligned` (`sidecar/tests/unit/test_main.py`) fait échouer la CI tant qu'un des deux côtés est en retard.
+**Dependabot** : hors de sa portée, `devEngines.runtime` (ligne ci-dessus), `PNPM_VERSION` de `demo/Dockerfile`, `rust-toolchain.toml`, `sidecar/.python-version`, les images de runner, le script actionlint de `ci.yml`, la version de zizmor et le `minimum-version` du Justfile. Les crates Tauri (`cargo`) et leurs paquets `@tauri-apps` (`npm`) montent par deux PR distinctes alors que la CI ne lance jamais `tauri build` : `test_the_tauri_crates_and_their_npm_packages_are_aligned` (`sidecar/tests/unit/test_main.py`) fait échouer la CI tant qu'un des deux côtés est en retard.
 
 > ⚠️ **Une PR de mise à jour peut faire échouer `pnpm install --frozen-lockfile`** si le lockfile régénéré pointe une transitive publiée dans la fenêtre du `minimumReleaseAge` de `pnpm-workspace.yaml`, pnpm la rejetant (`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`). Dependabot régénère le lockfile via la CLI pnpm elle-même, qui applique alors son propre `minimumReleaseAge` : rien à aligner côté configuration du bot. Aucun `minimumReleaseAgeExclude` n'est posé dans `pnpm-workspace.yaml` : c'est le recours pour un paquet qui se republie sans cesse.
 
-> ✅ **Toute mise à jour touchant le packaging se valide par un build complet**, pas par une CI verte : c'est `tauri build` et l'installeur qui cassent, pas les tests unitaires.
-> ❌ **Ne jamais bumper Tauri et le runtime Python dans la même PR** : les deux touchent l'empaquetage, un échec de build ne dirait plus lequel accuser.
+> **Toute mise à jour touchant le packaging se valide par un build complet**, pas par une CI verte : c'est `tauri build` et l'installeur qui cassent, pas les tests unitaires.
+>
+> **Ne jamais bumper Tauri et le runtime Python dans la même PR** : les deux touchent l'empaquetage, un échec de build ne dirait plus lequel accuser.
 
 ## Plateforme d'hébergement
-
-Le moteur de conteneurs, le PaaS et le reverse proxy du VPS de la démo web ne sont déclarés par aucun fichier versionné : rien ne signale quand ils périment, d'où leur place ici et non dans [VERSIONS.md](VERSIONS.md).
 
 | Composant | Rôle pour le projet | Relever la version |
 |-----------|---------------------|--------------------|
@@ -451,7 +408,7 @@ Le moteur de conteneurs, le PaaS et le reverse proxy du VPS de la démo web ne s
 
 # 🔐 Sécurité & Configuration
 
-Surface d'attaque de l'application volontairement minimale : **aucun port en écoute, aucun compte, aucune donnée stockée à distance**. Les sections Security Headers, CORS et Rate Limiting du canevas d'ops sont donc sans objet pour elle, il n'y a pas de serveur à protéger. Seule la **démo web**, un serveur statique exposé, porte ces sujets (cf. § En-têtes et isolation de la démo web). Les deux risques réels de l'application sont l'exfiltration de la clé API et la corruption de fichiers musicaux, traités respectivement par le trousseau de l'OS et par l'écriture différée avec dump préalable.
+L'application n'a **aucun port en écoute, aucun compte, aucune donnée stockée à distance** : ses deux risques réels sont l'exfiltration de la clé API (trousseau de l'OS) et la corruption de fichiers musicaux (écriture différée avec dump préalable). En-têtes, CORS, rate limiting et isolation ci-dessous ne concernent que la **démo web**, un serveur statique exposé.
 
 ## Secrets & Configuration
 
@@ -463,12 +420,12 @@ Surface d'attaque de l'application volontairement minimale : **aucun port en éc
 | `SENTRY_DSN_SIDECAR` / `SENTRY_DSN_UI` | Variables GitHub Actions (valeur publique, pas un secret) | Compilés au build, init des deux SDK (deux projets Sentry, cf. § Observabilité) | Régénérables depuis Sentry |
 | `PRIMENG_LICENSE_KEY` | Secrets GitHub Actions | `providePrimeNG({ license })`, gravée dans le bundle par `--define` | Bandeau de licence chez les utilisateurs, renouvellement gratuit (échéance au § Rotation) |
 | `SENTRY_AUTH_TOKEN` | Secrets GitHub Actions | Upload des source maps de la webview par `pnpm build` et création de la release Sentry au tag, **Organization Auth Token**, scope `org:ci` imposé et non modifiable, jamais le token du CLI local | Régénérable côté Sentry, sans impact sur les binaires déjà distribués |
-| `DOKPLOY_URL` / `DOKPLOY_TOKEN` / `DOKPLOY_COMPOSE_ID` | Secrets GitHub Actions | Job `demo`, passés par `env:` au seul step de redéploiement. **La clé d'API est un actif à pouvoir de déploiement**, exposé à toute modification de workflow qui atteint `main`. Portée : tout le serveur, la clé portant les droits du compte qui la crée (relevé le 2026-10-26) | Régénérable côté Dokploy. Sans elle, la démo cesse de se mettre à jour, l'installeur n'est pas touché |
+| `DOKPLOY_URL` / `DOKPLOY_TOKEN` / `DOKPLOY_COMPOSE_ID` | Secrets GitHub Actions | Job `demo`, passés par `env:` au seul step de redéploiement. **La clé d'API est un actif à pouvoir de déploiement**, exposé à toute modification de workflow qui atteint `main`. La clé porte les droits du compte qui la crée (relevé le 2026-10-26) | Régénérable côté Dokploy. Sans elle, la démo cesse de se mettre à jour, l'installeur n'est pas touché |
 | Clé API techno-scraper (utilisateur) | Trousseau de l'OS via keyring, machine de l'utilisateur | Header `X-API-Key` posé par le sidecar | L'utilisateur en ressaisit une, révocation individuelle côté API |
 | Variables `API_KEYS__USER_N` (une par clé) | Variables d'environnement côté techno-scraper (Dokploy), nom de la personne en commentaire + gestionnaire de mots de passe | Garde fail-closed de l'API | La correspondance vers les personnes est perdue, plus moyen de savoir qui révoquer |
-| `RELEASE_APP_CLIENT_ID` (Variable) + `RELEASE_APP_PRIVATE_KEY` (Secret) | Variable et secret du dépôt GitHub | Job `release-please` de `release-please.yml`, via `actions/create-github-app-token`. L'App porte Contents / Issues / Pull requests en read-write et Metadata en read. Le token d'installation est frappé à chaque run, valable 1 h, et restreint par les inputs `permission-*` aux trois droits que demande release-please | Plus de PR de release : le run échoue à la frappe du token. Clé régénérable depuis l'App |
+| `RELEASE_APP_CLIENT_ID` (Variable) + `RELEASE_APP_PRIVATE_KEY` (Secret) | Variable et secret du dépôt GitHub | `release-please.yml`. L'App porte Contents / Issues / Pull requests en read-write et Metadata en read. Le token d'installation est frappé à chaque run, valable 1 h, restreint aux trois droits que demande release-please | Plus de PR de release : le run échoue à la frappe du token. Clé régénérable depuis l'App |
 
-La clé publique de l'updater est compilée dans `tauri.conf.json` et publiée avec le dépôt, c'est son rôle. La clé privée ne quitte jamais les secrets GitHub et la sauvegarde.
+La clé publique de l'updater est compilée dans `tauri.conf.json` et publiée avec le dépôt, c'est son rôle. La clé privée ne quitte jamais les secrets GitHub et la sauvegarde : ni dans le dépôt, ni dans un artefact de CI, ni dans un log de build.
 
 ### Gestion des clés utilisateurs
 
@@ -482,7 +439,9 @@ Une clé distincte par personne, jamais compilée dans le binaire ([ADR-012](adr
 | **Suivre** | Tenir la table `USER_N` → personne → clé dans le gestionnaire de mots de passe, seul endroit hors Dokploy où la correspondance existe. Sans elle, un `user_3` qui sature l'API reste anonyme |
 | **Révoquer** | Supprimer la variable `API_KEYS__USER_N` de la personne, redéployer. L'utilisateur concerné reçoit alors des `403` et le run s'arrête après trois consécutifs, avec un message nommant la clé |
 
-> Volume attendu : **une dizaine d'utilisateurs**, cinq runs simultanés au plus. Aucune automatisation ne se justifie à cette échelle, mais **la liste doit exister** : sans elle, une clé qui fuite ne peut être ni attribuée ni révoquée sans couper tout le monde.
+> **Format accepté par l'application** : ASCII imprimable sans espace, 1280 caractères au plus. Une clé non-ASCII ne matcherait jamais côté API. Le Credential Manager plafonne le secret à 2560 octets et l'écrit en UTF-16, au-delà `CredWrite` échoue (erreur 1783) : le sidecar refuse la commande avant l'écriture (`api_key_malformed`). Une erreur Win32 brute du Credential Manager sort en `keyring_unavailable` à la lecture, jamais prise pour une clé absente, en `api_key_not_stored` à l'écriture.
+
+> Cinq runs simultanés au plus. Aucune automatisation ne se justifie à cette échelle, mais **la liste doit exister** : sans elle, une clé qui fuite ne peut être ni attribuée ni révoquée sans couper tout le monde.
 
 ### Rotation
 
@@ -490,43 +449,69 @@ Une clé distincte par personne, jamais compilée dans le binaire ([ADR-012](adr
 |--------|-----------|-----------|
 | Clé API d'un utilisateur | Sur suspicion de fuite, ou au départ de la personne | Générer, remplacer la valeur de sa variable `API_KEYS__USER_N`, redéployer l'API, transmettre la nouvelle clé, la personne la ressaisit dans les Settings |
 | `SENTRY_DSN_SIDECAR` / `SENTRY_DSN_UI` | Sur suspicion de fuite | Régénérer côté Sentry, mettre à jour la variable GitHub, **publier une nouvelle version** : le DSN est compilé, les installations existantes gardent l'ancien jusqu'à leur mise à jour |
-| `PRIMENG_LICENSE_KEY` | Annuelle, **valide jusqu'au 2027-08-30** | Émise le 2026-08-30, tier Community, 4 sièges. Grâce de 30 jours au-delà, soit jusqu'au 2027-09-29. Renouvellement gratuit par reconfirmation d'éligibilité sur [primeui.dev/licenses/community](https://primeui.dev/licenses/community), puis mise à jour du secret. **Effectif à la prochaine release seulement** : une version déjà distribuée garde la clé expirée et affiche la notice |
+| `PRIMENG_LICENSE_KEY` | Annuelle, **valide jusqu'au 2027-08-30** | Tier Community. Grâce de 30 jours au-delà, soit jusqu'au 2027-09-29. Renouvellement gratuit par reconfirmation d'éligibilité sur [primeui.dev/licenses/community](https://primeui.dev/licenses/community), puis mise à jour du secret. **Effectif à la prochaine release seulement** : une version déjà distribuée garde la clé expirée et affiche la notice |
 | `SENTRY_AUTH_TOKEN` | Sur suspicion de fuite | Régénérer côté Sentry, mettre à jour le secret. Effet immédiat, ce token n'est jamais compilé dans un binaire |
 | `DOKPLOY_TOKEN` (clé d'API Dokploy) | Au moins une fois par an (première échéance : 2027-10-26) ; à tout soupçon de fuite | **Révoquer côté Dokploy d'abord**, puis générer la nouvelle clé et remplacer le secret GitHub. Effet immédiat, la clé n'est jamais compilée dans un binaire |
 | Clé de la GitHub App de release | **Aucune expiration, donc aucune échéance.** Rotation sur compromission uniquement | Settings → Developer settings → GitHub Apps → l'App de release → Credentials → Key pairs → New key, puis remplacer le secret `RELEASE_APP_PRIVATE_KEY` par le contenu intégral du fichier téléchargé (lignes `BEGIN` et `END` incluses). Supprimer l'ancienne clé dans l'App et le fichier du disque. L'App étant installée sur plusieurs dépôts, mettre à jour le même secret dans chacun |
-| **Clé de signature updater** | ❌ **Non rotative en pratique** | La release qui introduit la nouvelle `pubkey` doit être **signée avec l'ancienne clé** pour que les installations existantes l'acceptent. Sans l'ancienne clé, il n'y a pas de transition possible, seulement une réinstallation manuelle chez chaque utilisateur |
+| **Clé de signature updater** | ❌ **Non rotative en pratique** : sur fuite avérée seulement | Séquence de transition ci-dessous. Sans l'ancienne clé, aucune transition, seulement une réinstallation manuelle chez chaque utilisateur |
 
-> ⚠️ **Une rotation de clé de signature se prépare, elle ne s'improvise pas.** Si elle devient nécessaire (fuite avérée), la séquence est : générer la paire B, publier une version signée avec A portant la `pubkey` de B, attendre que **tout le monde** l'ait installée, puis seulement signer avec B. Tant qu'un utilisateur n'a pas pris la version de transition, il est définitivement bloqué sur A.
+> ⚠️ **Une rotation de clé de signature se prépare, elle ne s'improvise pas** (cible, jamais exécutée) : générer la paire B, publier une version signée avec A portant la `pubkey` de B (la release qui introduit la nouvelle `pubkey` doit être **signée avec l'ancienne clé** pour que les installations existantes l'acceptent), attendre que **tout le monde** l'ait installée, puis seulement signer avec B. Tant qu'un utilisateur n'a pas pris la version de transition, il est définitivement bloqué sur A.
 
-## En-têtes et isolation de la démo web
+## Security Headers
+
+**Posés par** : nginx de la démo, depuis `demo/headers.conf`, inclus avec `always` dans chaque `location` (un `add_header` de `location` efface ceux du serveur et sans `always` les 4xx n'en portent aucun)
+
+**Vérification** : `curl -I https://demo-techno-tagger.thibaud-geisler.com/`. En ligne, une partie des en-têtes est remplacée par le point d'entrée du VPS (paragraphe « Point d'entrée du VPS » sous la politique)
+
+| Header | Valeur | Rôle |
+|---|---|---|
+| `Content-Security-Policy` | Politique ci-dessous | Aucune origine tierce, aucun script inline |
+| `X-Robots-Tag` | `noindex` | Démo hors des moteurs de recherche |
+| `X-Frame-Options` | `DENY` | Clickjacking |
+| `X-Content-Type-Options` | `nosniff` | Empêche le MIME sniffing |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Limite la fuite d'URL vers l'extérieur |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | Désactive les APIs navigateur inutilisées |
+
+```
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self';
+frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'
+```
+
+> ℹ️ `style-src 'unsafe-inline'` est exigé par les styles que PrimeNG pose à l'exécution : le risque résiduel est une injection CSS, sans donnée à exfiltrer. `script-src 'self'` sans inline ferme le reste.
+
+**Point d'entrée du VPS** : son middleware d'en-têtes, appliqué à tous les sites, ajoute HSTS et remplace par ses propres valeurs `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` et `Permissions-Policy`, équivalentes à celles de nginx sauf pour `Permissions-Policy` (relevé le 2026-12-23). La CSP et `X-Robots-Tag` restent celles de nginx seul. **Aucun middleware d'en-têtes** n'est attaché au domaine de la démo : il remplacerait ceux de nginx, sans que la vérification locale le voie. La CSP vue en ligne doit être celle de `headers.conf`.
+
+## CORS
+
+Sans objet, la démo ne sert aucune API (`connect-src 'self'`).
+
+## Rate Limiting
+
+Celui du point d'entrée du VPS, déjà appliqué à tout hôte, dont les valeurs vivent dans la configuration de l'hébergement, hors de ce dépôt. Le reposer sur ce domaine le compterait double.
+
+## Isolation de la démo web
 
 La démo ne contient aucune donnée réelle (bibliothèque fictive) et ne peut atteindre aucun service : le container est durci pour que cela reste vrai.
-
-**En-têtes** : posés par nginx depuis `demo/headers.conf`, que la CI et le test de cohérence lisent aussi. Le fichier est inclus avec `always` dans chaque `location` : un `add_header` de `location` efface ceux du serveur, sans `always` les 4xx n'en portent aucun. Contenu : CSP restrictive (`default-src 'self'`, `connect-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`), `X-Robots-Tag: noindex`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`. `style-src 'unsafe-inline'` est exigé par les styles que PrimeNG pose à l'exécution ; le risque résiduel est une injection CSS, sans donnée à exfiltrer ; `script-src 'self'` sans inline ferme le reste.
-
-**Point d'entrée du VPS** : son middleware d'en-têtes, appliqué à tous les sites, ajoute HSTS et remplace par ses propres valeurs `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` et `Permissions-Policy`, équivalentes à celles de nginx sauf `Permissions-Policy`, qui autorise `microphone=(self)` (relevé le 2026-12-23). La CSP et `X-Robots-Tag` restent celles de nginx seul. **Aucun middleware d'en-têtes** n'est attaché au domaine de la démo : il remplacerait ceux de nginx, sans que la vérification locale le voie. La CSP vue en ligne doit être celle de `headers.conf`.
-
-**CORS** : sans objet, la démo ne sert aucune API (`connect-src 'self'`). **Rate limiting** : celui du point d'entrée du VPS, déjà appliqué à tout hôte, dont les valeurs vivent dans la configuration de l'hébergement, hors de ce dépôt. Le reposer sur ce domaine le compterait double.
 
 | Isolation | Réglage | Garde |
 |---|---|---|
 | Réseau | **Isolated Deployment** de Dokploy (déprécié depuis la 0.30.0) | Hors fichier : vérifié à la mise en place |
-| Système de fichiers | `read_only: true`, `tmpfs` sur `/tmp` (16 Mo) | Test de cohérence |
-| Privilèges | `cap_drop: [ALL]`, `no-new-privileges:true`, utilisateur non-root de l'image (UID 101) | Test de cohérence ; UID vérifié par `demo-image` |
+| Système de fichiers | `read_only: true`, `tmpfs` sur `/tmp` (16 Mo) | `read_only` : test de cohérence |
+| Privilèges | `cap_drop: [ALL]`, `no-new-privileges:true`, utilisateur non-root de l'image (UID 101) | Test de cohérence ; la CI vérifie que l'UID n'est pas 0 |
 | Ressources | `pids_limit: 64`, `mem_limit: 128m`, `cpus: "0.5"` | `pids_limit` : test de cohérence |
 | Exposition | `expose: ["8080"]`, aucun `ports`, aucun `volumes`, aucun `privileged` | Test de cohérence |
 
-Le redéploiement de la CI relance le compose cloné au dernier Deploy, sans relire `main` : une modification de `demo/compose.yaml` ne part qu'au Deploy manuel suivant. Une édition qui dédurcirait le compose partirait alors en production sans alerte : c'est ce que `test_demo_image_coherence.py` empêche en échouant dans la PR.
+Le redéploiement de la CI relance le compose cloné au dernier Deploy, sans relire `main` : une modification de `demo/compose.yaml` ne part qu'au Deploy manuel suivant. Une édition qui dédurcirait le compose partirait alors en production sans alerte : `test_demo_image_coherence.py` l'arrête dans la PR, pour les seuls réglages de la colonne Garde.
 
-**Logs** : le format par défaut de l'image, sur la sortie standard. L'adresse consignée est celle du reverse proxy de Dokploy, pas celle du visiteur : **aucune donnée personnelle** dans ces logs. Rétention : logging `json-file` du compose, `20m` × `5` fichiers (cf. § Logging > Rétention).
+**Logs** : le format par défaut de l'image, sur la sortie standard. L'adresse consignée est celle du reverse proxy de Dokploy, pas celle du visiteur : **aucune donnée personnelle** dans ces logs. Rétention : § Logging > Rétention.
 
 ## Dépendances
 
 | Outil | Scope | Fréquence | Config |
 |-------|-------|-----------|--------|
-| Dependabot | `npm`, `uv`, `cargo`, `github-actions`, `docker` | Mensuelle, sécurité à l'alerte | PRs de version vers `develop` ; PRs de sécurité vers `main` |
-| CI | Toutes les PRs Dependabot | À chaque PR | Même gate qualité que les PRs humaines |
-| `just audit` | `pnpm audit --audit-level=high` sur `src/`, `uv audit` sur `sidecar/` | À chaque PR de code (`audit-ui`, `audit-sidecar`), et en local avant chaque release | **Non bloquant** en CI, une CVE publiée en amont ne doit pas figer une PR sans rapport ; la Checklist Release oblige à lire le résultat. `src-tauri/` non couvert, `cargo audit` exigerait une installation à part |
+| Dependabot | `npm`, `uv`, `cargo`, `github-actions`, `docker` | Mensuelle, sécurité à l'alerte | `.github/dependabot.yml` : PRs de version vers `develop`, de sécurité vers `main`, au même gate qualité que les PRs humaines |
+| `just audit` | `pnpm audit --audit-level=high` (webview), `uv audit` (`sidecar/`) | À chaque PR de code et en local avant chaque release | **Non bloquant** en CI, une CVE publiée en amont ne doit pas figer une PR sans rapport ; la Checklist Release oblige à lire le résultat. `src-tauri/` non couvert, `cargo audit` exigerait une installation à part |
 
 ---
 
@@ -544,19 +529,19 @@ Minimal et gratuit, pour un dev solo et quelques utilisateurs : **Sentry (plan D
 | Rapport de run (JSON + Markdown) | Qualité du matching, cas d'arbitrage, échecs | Dossier du run, relu par l'application (Réglages > Runs passés) |
 | Sonde de disponibilité externe (même service que celle du portfolio) | Démo web : requête HTTP sur `/healthz` toutes les 5 minutes, alerte email au changement d'état | Active, posée le 2026-10-26 (cf. § Mise en place de la démo) |
 
-**Deux projets Sentry**, un pour le sidecar Python, un pour la webview. Un projet unique accepterait techniquement les deux, mais JavaScript est bruyant : mélangé au Python, il noierait les crashs du sidecar, seuls à porter du métier. Le **quota se compte au niveau de l'organisation**, pas du projet : découper ne double pas les 5 000 events du plan gratuit, cela ne fait que les rendre triables. La version publiée doit exister comme release dans **les deux** projets.
+**Deux projets Sentry**, un pour le sidecar Python, un pour la webview : mélangé au Python, un JavaScript bruyant noierait les crashs du sidecar, seuls à porter du métier. Le **quota se compte au niveau de l'organisation** : découper ne double pas les events du plan gratuit, cela ne fait que les rendre triables.
 
-Les deux projets vivent dans l'organisation `<org>`, sous les slugs `techno-tagger-ui` et `techno-tagger-sidecar`, écrits en dur dans `release-please.yml` et en valeur par défaut du script `sourcemaps` : ni l'un ni l'autre n'est un secret, et une `var` GitHub les rendrait invisibles depuis le dépôt. Le slug `techno-tagger-ui` désigne aussi le package Angular, ce sont deux objets distincts.
+Les deux projets vivent dans l'organisation `<org>`, sous les slugs `techno-tagger-ui` et `techno-tagger-sidecar`, écrits en dur dans `release-please.yml`, celui de `techno-tagger-ui` aussi dans le script `sourcemaps` de `package.json` : ni l'un ni l'autre n'est un secret et une `var` GitHub les rendrait invisibles depuis le dépôt. Le slug `techno-tagger-ui` désigne aussi le package Angular, ce sont deux objets distincts.
 
-**Release tracking** : `sentry_sdk.init(release="techno-tagger@X.Y.Z")`, la version étant lue du package installé, donc bumpée par release-please et jamais à la main. Le nom, lui, est **fixé en dur et identique dans les deux projets** : le package Python s'appelle `tagger`, laisser le SDK dériver le nom donnerait deux chaînes de release différentes de part et d'autre, incomparables. Le préfixe `nom@` conditionne le classement en versioning sémantique côté Sentry, et avec lui la détection de régression et le tri `release:latest`. La détection automatique du SDK ne peut pas suppléer : elle retomberait sur un SHA git absent du binaire distribué.
+**Release tracking** : `release="techno-tagger@X.Y.Z"` des deux côtés, la version étant gravée au build (`build.py` pour le sidecar), jamais saisie à la main. Le nom est **fixé en dur et identique** : le package Python s'appelle `tagger`, laisser le SDK dériver le nom donnerait deux chaînes incomparables. Le préfixe `nom@` conditionne le classement en versioning sémantique côté Sentry et avec lui la détection de régression et le tri `release:latest`. La détection automatique du SDK retomberait sur un SHA git absent du binaire distribué.
 
-> ⚠️ **Tagger les events ne crée pas la release côté Sentry** : elle n'est matérialisée qu'au premier event qui la porte, donc au premier crash. Créer la release au tag, dans le même workflow que le build (job conditionné à `release_created`, secret `SENTRY_AUTH_TOKEN` portant un **Organization Auth Token**, jamais le token du CLI local qui est nominatif et à durée de vie courte).
+> ⚠️ **Tagger les events ne crée pas la release côté Sentry** : sans création au tag (§ Pipelines), elle n'apparaît qu'au premier crash. Le `SENTRY_AUTH_TOKEN` est un **Organization Auth Token**, jamais le token du CLI local, nominatif et à durée de vie courte.
 
 > `project:releases` existe toujours, mais c'est un scope de **Personal Token** : il n'est pas proposé à la création d'un token d'organisation.
 
 > **La sonde de la démo voit le process, pas l'app** : `/healthz` répond `200` sans fichier. Une seconde sonde sur `/` avec le mot-clé `app-root` peut s'ajouter si un incident le justifie. Elle voit aussi le VPS entier éteint, ce qu'aucun log local ne montre. Un redéploiement coupe la démo quelques secondes : un « DOWN » puis un « UP » autour d'une release est normal. Un onglet resté ouvert qui demande un bundle haché disparu reçoit une 404, jamais `index.html` : il recharge.
 
-> **Ce que le monitoring ne voit pas, et ne verra jamais** : combien d'utilisateurs tournent, sur quelle version, et si la mise à jour est passée. Aucun événement métier n'est envoyé, aucun ping de version n'existe. C'est délibéré ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)) et cela conditionne toute la gestion d'incident : le parc est invisible, la seule information disponible est un crash spontané ou un ami qui écrit.
+> **Ce que le monitoring ne voit pas et ne verra jamais** : combien d'utilisateurs tournent, sur quelle version et si la mise à jour est passée. Aucun événement métier n'est envoyé, aucun ping de version n'existe. C'est délibéré ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)) et cela conditionne toute la gestion d'incident : le parc est invisible, la seule information disponible est un crash spontané ou un ami qui écrit.
 
 ### Vérifier la remontée depuis l'application installée
 
@@ -567,11 +552,9 @@ Le mode développement ne prouve rien sur la remontée (DSN vide, SDK inerte). `
 3. Dans PowerShell : `$env:TECHNO_TAGGER_SENTRY_SELFTEST = "1"`, puis `& "$env:LOCALAPPDATA\techno-tagger\techno-tagger.exe"` (dossier par défaut d'une installation NSIS en `currentUser`, à confirmer par la cible du raccourci du menu Démarrer), puis `Remove-Item Env:TECHNO_TAGGER_SENTRY_SELFTEST` : sinon la variable reste posée dans la session et chaque lancement suivant enverrait ses événements.
 4. Dans Sentry, Issues de chaque projet : une issue `SentrySelfTestError` dans `techno-tagger-sidecar`, une issue `Error` dans `techno-tagger-ui`, chacune avec son email à l'adresse d'alerte du propriétaire.
 5. Ouvrir l'événement, puis la vue JSON (lien en tête de l'événement) et y rechercher `Nova`, `Mind`, le nom de compte Windows (`$env:USERNAME`), le nom de la machine (`$env:COMPUTERNAME`) et `vars` : aucune occurrence.
-6. Payload attendu : `release` identique des deux côtés, `environment: production` des deux côtés, `server_name` égal au nom de l'application sur l'événement du sidecar seulement (le SDK navigateur n'en pose pas), aucune variable de frame, aucun nom de compte ni chemin, aucun fragment du faux morceau ; message du sidecar en `<message>`, chemin de la webview en `<path>`.
+6. Payload attendu : `release` identique des deux côtés, `environment: production` des deux côtés, `server_name` égal au nom de l'application sur l'événement du sidecar seulement (le SDK navigateur n'en pose pas), aucune variable de frame, aucune breadcrumb, aucun nom de compte ni chemin, aucun fragment du faux morceau ; message du sidecar en `<message>`, chemin de la webview en `<path>`.
 
 ## Métriques Clés
-
-Pas de métrique serveur à surveiller. Les signaux utiles se lisent dans Sentry et dans les rapports de run.
 
 | Métrique | Seuil Warning | Seuil Critical |
 |----------|---------------|----------------|
@@ -584,7 +567,7 @@ Pas de métrique serveur à surveiller. Les signaux utiles se lisent dans Sentry
 | Taille du dossier de cache | > 400 Mo | > 500 Mo : l'éviction LRU ne tient pas sa promesse ([ADR-013](adrs/013-cache-disque-jetable.md)) |
 | Taille du dossier de logs | - | > 20 Mo : la rotation ne fonctionne pas (5 Mo × 4 fichiers est le maximum théorique) |
 
-> **Pas de seuil sur le total de morceaux non résolus, délibérément.** Un pourcentage global mélange deux causes que plus rien ne sépare ensuite : une bibliothèque de téléchargements sauvages mal nommés en produit légitimement beaucoup, une source cassée aussi, et le même chiffre appellerait deux corrections opposées. Le rapport distinguant déjà ces motifs, le seuil se pose **sur le motif**, jamais sur le total. Le « ≥ 3 erreurs de source » reste indicatif et se recalera aux premiers runs ; les autres lignes sont adossées à des valeurs dures (quota du plan Sentry, garde des trois `403`, plafonds de cache et de logs).
+> **Pas de seuil sur le total de morceaux non résolus, délibérément** : une bibliothèque mal nommée en produit beaucoup, une source cassée aussi et le même chiffre appellerait deux corrections opposées. Le seuil se pose **sur le motif**, que le rapport distingue. Le « ≥ 3 erreurs de source » est indicatif et se recalera aux premiers runs, les autres lignes sont adossées à des valeurs dures (quota Sentry, garde des trois `403`, plafonds de cache et de logs).
 
 ## Alertes
 
@@ -598,7 +581,7 @@ Canal unique : **email**, envoyé nativement par Sentry, par GitHub pour la CI e
 | Erreur de la webview | Issue de priorité haute (exception capturée ou non) | Email (Sentry) |
 | Quota Sentry proche | Notification native du plan Developer | Email (Sentry) |
 | Démo hors ligne | `/healthz` ne répond plus, y compris VPS éteint | Email (sonde externe) |
-| Job `demo` en échec | Image non publiée ou redéploiement refusé : la démo garde la version précédente, l'installeur est intact. Se relance par « Re-run job » | Email (GitHub) |
+| Publication de la démo en échec | Image non publiée ou redéploiement refusé : la démo garde la version précédente, l'installeur est intact. Se relance par « Re-run job » | Email (GitHub) |
 
 > **Le canal d'amélioration du matching n'est pas Sentry** mais un envoi de rapport par geste explicite de l'utilisateur, seul endroit où des titres de morceaux quittent la machine, sans consommer le quota d'erreurs ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)). Les retours arrivent en issues du dépôt sous le label `matching-report`, posé par l'Issue Form `matching-report.yml`. Le label doit exister dans le dépôt, sinon le formulaire ne le pose pas, sans erreur.
 
@@ -620,13 +603,24 @@ Fichier local unique, une ligne par événement, au format **logfmt** : un préf
 2026-10-13 21:14:09 ERROR   tagger.run.writing write failed run=a3f9c1 track=44 reason=file_locked
 ```
 
-Le choix se lit depuis le lecteur final : ce fichier a un seul destinataire, l'auteur, quand un utilisateur lui envoie le fichier par message. Rien ne l'agrège, rien ne le corrèle à Sentry, et **l'artefact machine du projet existe déjà**, c'est le rapport de run JSON relu par l'application. Du JSON par ligne coûterait donc la lisibilité sans acheter ce qui le justifie côté API, où les logs sont relus et filtrés dans une console Docker.
+**logfmt et non JSON** : le fichier a un seul lecteur, l'auteur, quand un utilisateur le lui envoie. La ligne se lit d'un coup d'œil et `grep 'reason=file_locked' tagger.log` fonctionne sans outil. L'artefact machine est le rapport de run JSON.
 
-logfmt garde les deux propriétés : la ligne se lit d'un coup d'œil, et `grep 'reason=file_locked' tagger.log` fonctionne sans outil chez quelqu'un qui n'a pas `jq`.
+**Clés** (jeu fixe, une clé inventée faussant un `grep` sans que rien ne casse) : `run`, `track`, `source`, `score`, `status`, `reason`, `request_id`, `errno`.
 
-`run` figure sur les lignes de résolution, d'arbitrage et d'écriture. Il manque à celles du client réseau, du cache, de l'extraction et de la clé API : un `grep run=<id>` ne les retrouve pas. La rotation se déclenchant sur la taille et jamais sur le run, un fichier ne correspond à rien de fonctionnel et un run peut être à cheval sur deux fichiers : sans cette clé, un log tronqué à la rotation devient illisible.
+- `request_id` reprend l'en-tête `X-Request-ID` de techno-scraper, seul lien entre une ligne du sidecar et la ligne correspondante côté API.
+- `track` est la position du morceau dans un run, le nom du fichier à l'extraction.
+- `run` figure sur les lignes de résolution, d'arbitrage et d'écriture. Il manque à celles du client réseau, du cache, de l'extraction et de la clé API : un `grep run=<id>` ne les retrouve pas. La rotation se déclenchant sur la taille, un run peut être à cheval sur deux fichiers.
 
 `stderr` reste relayé à la console de développement par Tauri, mais n'est **jamais la seule sortie** : une application empaquetée chez un tiers n'a pas de console.
+
+Consignes d'écriture des logs :
+
+- **Une ligne par décision de matching** (score, source, état retenu), pour comprendre après coup pourquoi un morceau est parti en arbitrage.
+- **Distinguer les motifs d'échec** : « aucune source n'a répondu » et « on n'avait rien à demander après nettoyage » sont deux lignes différentes.
+- **Erreur loguée une seule fois**, au point où elle est traitée : sinon un incident produit deux lignes et deux events Sentry.
+- **Logs écrits dans `appLocalDataDir()` seulement** : ni à côté des fichiers musicaux, ni dans le dossier d'installation (droits insuffisants).
+
+**Jamais dans un log** : la clé API, en clair ou tronquée (un test de sécurité le couvre), les réponses brutes complètes de techno-scraper. Le fichier local peut contenir des chemins complets, c'est ce qui rend un dépannage à distance possible. **Sentry non** : ni clé API, ni chemin, ni titre de morceau, tout chemin de lecteur ou UNC partant en `<path>` et tout message d'exception hors d'une liste fermée en `<message>` ([ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)).
 
 ## Niveaux
 
@@ -634,8 +628,8 @@ logfmt garde les deux propriétés : la ligne se lit d'un coup d'œil, et `grep 
 |-------|-------|
 | `DEBUG` | Cible, non appliquée : niveau racine fixé à `INFO` (`setup_logging`), aucun appel `logger.debug` |
 | `INFO` | Démarrage du sidecar (avec sa release) et arrêt (`reason=shutdown`, `eof` ou `crash`), décisions de matching et d'arbitrage, début et fin de la phase d'écriture et du rollback, fin d'extraction, vidage du cache |
-| `WARNING` | Retry réseau, source ou pochette indisponible, fichier illisible ou verrouillé, clé API illisible, écriture ou purge de cache en échec |
-| `ERROR` | Échec d'écriture, rollback en échec, plan de run ou rapport non écrit, contrat d'API rompu, commande ou phase en échec (trace jointe, dont les `403` répétés) |
+| `WARNING` | Retry réseau, source ou pochette indisponible, fichier illisible ou verrouillé, écriture ou purge de cache en échec |
+| `ERROR` | Échec d'écriture, rollback en échec, plan de run ou rapport non écrit, contrat d'API rompu, commande ou phase en échec (trace jointe, dont les `403` répétés et le trousseau illisible) |
 
 ## Rétention
 
@@ -644,26 +638,10 @@ logfmt garde les deux propriétés : la ligne se lit d'un coup d'œil, et `grep 
 | Distribution (logs) | 20 Mo au maximum sur le disque | `RotatingFileHandler` sur `tagger.log` dans `appLocalDataDir()/logs` : rotation à 5 Mo, 3 sauvegardes, aucune purge à écrire |
 | Distribution (erreurs) | 30 jours | Sentry, plan Developer gratuit |
 | Distribution (rapports) | Permanente | Dossier du run (re-tagging) ou dossier destination (extraction), c'est un livrable |
-| Démo web (logs du container) | 100 Mo au maximum sur le VPS | Logging `json-file` du compose : `max-size 20m`, `max-file 5`, sortie standard, sans adresse de visiteur (cf. § Sécurité) |
+| Démo web (logs du container) | 100 Mo au maximum sur le VPS | Logging `json-file` du compose : `max-size 20m`, `max-file 5`, sortie standard, sans adresse de visiteur (§ Isolation de la démo web) |
 | Développement | Identique à la distribution | Même fichier, même rotation, même dossier (`appLocalDataDir()` partage l'identifiant du bundle), plus la console |
 
 À quelques dizaines de kilooctets par run, ces 20 Mo couvrent plusieurs centaines de runs.
-
-## Règles Logging
-
-### Règles
-- ✅ **Jeu de clés logfmt fixe** : `run`, `track`, `source`, `score`, `status`, `reason`, `request_id`, `errno`. C'est le seul coût du format : une clé inventée au fil des commits (`track_id` à côté de `track`) rend un `grep` faux sans que rien ne casse ni ne se voie. `request_id` reprend l'en-tête `X-Request-ID` de techno-scraper, seul lien entre une ligne du sidecar et la ligne correspondante côté API (ajoutée le 2026-09-19). `run` n'est posé que là où un run existe : les lignes du client réseau, du cache, de la clé API et de l'extraction n'en ont pas. `track` est la position du morceau dans un run, le nom du fichier à l'extraction.
-- ✅ **Le fichier local peut contenir des chemins complets**, c'est la machine de l'utilisateur et c'est ce qui rend un dépannage à distance possible. **Sentry non** : les chemins y sont scrubbés parce qu'ils portent le nom d'utilisateur de l'OS, ainsi que l'artiste et le titre par le nom du fichier (tout chemin de lecteur ou UNC part en `<path>` depuis le 2026-10-11 ; hors d'une liste fermée de types sans donnée, le message d'une exception part en `<message>` depuis le 2026-10-15, [ADR-014](adrs/014-observabilite-sentry-et-rgpd.md)).
-- ✅ **Une ligne par décision de matching** : score, source, état retenu. C'est la trace qui permet de comprendre après coup pourquoi un morceau est parti en arbitrage.
-- ✅ **Distinguer les motifs d'échec** : « aucune source n'a répondu » et « on n'avait rien à demander après nettoyage » sont deux lignes différentes, elles n'appellent pas la même correction.
-- ✅ **Erreur loguée une seule fois**, au point où elle est traitée, jamais aussi au point de levée : sinon un incident produit deux lignes et deux events Sentry.
-
-### Anti-Patterns
-- ❌ **Logger la clé API**, en clair ou tronquée, dans le fichier local comme dans un payload Sentry. Couvert par un test de sécurité dédié.
-- ❌ **Logger les réponses brutes complètes** de techno-scraper : volume inutile dans un fichier plafonné à 5 Mo.
-- ❌ **Écrire les logs ailleurs que dans `appLocalDataDir()`** : ni à côté des fichiers musicaux (ce n'est pas un livrable), ni dans le dossier d'installation (droits insuffisants).
-- ❌ **Compter sur `stderr`** pour diagnostiquer chez un utilisateur : il n'y a pas de console dans une application empaquetée.
-- ❌ **Envoyer un titre de morceau à Sentry**, par un message d'erreur formaté ou une variable locale. C'est ce que `data_collection` fermé (variables de frame) et la liste fermée des messages empêchent et ce qu'un type ajouté à cette liste sans examen de son message réintroduirait.
 
 ---
 
@@ -678,32 +656,6 @@ logfmt garde les deux propriétés : la ligne se lit d'un coup d'œil, et `grep 
 | 🟢 Faible | Erreurs sporadiques, faux positifs de scoring, cache mal calibré, chemins tronqués | Best-effort | Correctif planifié dans le prochain lot |
 
 > **La détection est le point faible assumé de ce dispositif.** Aucun healthcheck ne surveille une application installée chez quelqu'un d'autre : un incident 🔴 peut rester invisible tant que personne ne relance l'application ou n'écrit. Les crashs remontent seuls par Sentry, mais une mise à jour qui n'arrive jamais ne produit aucun crash, donc aucun signal. C'est le smoke test de mise à jour de la Checklist Release qui tient ce risque, pas le monitoring.
-
-## Post-mortem Template
-
-Pour tout incident 🔴 Critique.
-
-```markdown
-## Incident: <titre>
-**Date**: <date>
-**Durée**: <durée, de la publication fautive au correctif diffusé>
-**Sévérité**: <🔴/🟡/🟢>
-**Version(s) affectée(s)**: <vX.Y.Z>
-
-### Timeline
-- HH:MM - <événement>
-- HH:MM - <événement>
-
-### Root Cause
-<description : build, signature, mise à jour, écriture de tags, dépendance, faux positif antivirus…>
-
-### Impact
-<combien d'utilisateurs ont pu installer la version fautive, fichiers musicaux touchés ou non, rollback de run nécessaire ou non>
-
-### Actions
-- [ ] <action corrective (roll-forward, message aux utilisateurs, rollback des tags…)>
-- [ ] <action préventive (test, item de checklist, garde-fou…)>
-```
 
 ---
 
@@ -721,12 +673,13 @@ Aucune base de données, et le code est déjà sauvegardé par GitHub. Trois act
 | Code, historique, CHANGELOG | Continu | Permanente | GitHub (dépôt public) |
 | Installeurs publiés + `latest.json` | Au tag | Permanente | GitHub Releases |
 | Image de la démo | Au tag | Une image `X.Y.Z` par release, `latest` écrasée | GHCR : **rien à sauvegarder**, l'image se reconstruit depuis le tag. La configuration de Dokploy se refait par la § Mise en place de la démo |
-| Plan de run, cache (machine utilisateur) | Au fil de l'eau pendant le run | 30 jours si interrompu, purgé si terminé | `appLocalDataDir()`, **aucune sauvegarde** et c'est voulu |
+| Plan de run (machine utilisateur) | Au fil de l'eau pendant le run | 30 jours si interrompu, purgé si terminé | `appLocalDataDir()`, **aucune sauvegarde** et c'est voulu |
+| Cache des réponses et pochettes (machine utilisateur) | Au fil de l'eau pendant le run | 30 jours, 500 Mo au plus (éviction LRU) | `appLocalDataDir()`, **aucune sauvegarde** et c'est voulu |
 | Dump des tags d'origine (machine utilisateur) | Avant l'écriture d'un run | 30 jours, même pour un run terminé | `appLocalDataDir()/dumps`, aucune sauvegarde |
 | Export de feedback (machine utilisateur) | À chaque envoi de rapport | 30 jours, purgé au démarrage | `appLocalDataDir()/feedback`, aucune sauvegarde |
 | Registre des rapports `reports.json` (machine utilisateur) | À chaque run écrit | Permanente | `appLocalDataDir()`, aucune sauvegarde : perdu, il laisse les rapports dans leurs dossiers mais les runs passés ne sont plus listés |
 
-> **Les secrets GitHub ne se relisent pas** : au 2026-10-20, la seule copie de la clé hors de GitHub est dans le gestionnaire de mots de passe. En perdre l'accès laisse la clé dans le seul secret GitHub, illisible, donc sans rotation ni récupération possible si ce secret disparaît. Une fuite de cette copie donnerait la capacité de **signer une fausse mise à jour** que les installations existantes accepteraient et installeraient automatiquement.
+> **Les secrets GitHub ne se relisent pas** : perdre la copie du gestionnaire de mots de passe laisse la clé dans un secret illisible, donc sans rotation ni récupération possible si ce secret disparaît. Une fuite de la clé donnerait la capacité de **signer une fausse mise à jour** que les installations existantes accepteraient et installeraient automatiquement.
 
 > **Rien à sauvegarder côté utilisateur, délibérément** : le cache est jetable par définition ([ADR-013](adrs/013-cache-disque-jetable.md)), le plan de run est un état de session reconstructible en relançant ; le dump des tags d'origine vit 30 jours pour qu'un run raté reste annulable d'un lancement à l'autre ([ADR-010](adrs/010-ecriture-batch-et-plan-de-run.md)) ; les rapports sont des livrables posés dans les dossiers de l'utilisateur, le registre n'en est que l'index.
 
@@ -735,23 +688,31 @@ Aucune base de données, et le code est déjà sauvegardé par GitHub. Trois act
 | Scénario | RTO | RPO | Procédure |
 |----------|-----|-----|-----------|
 | Poste de développement perdu | ~2 h | 0 | Cloner le dépôt, récupérer les entrées du gestionnaire de mots de passe, réinstaller les toolchains (pnpm, uv, Rust), reconstituer les secrets GitHub |
-| **Clé de signature perdue** | ♾️ **irrécupérable** | - | Aucune procédure de retour. Générer une nouvelle paire, publier un installeur avec la nouvelle `pubkey`, et **le faire installer à la main par chaque utilisateur** : les installations existantes n'accepteront plus jamais aucune mise à jour automatique |
+| **Clé de signature perdue** | ♾️ **irrécupérable** | - | Aucune procédure de retour. Générer une nouvelle paire, publier un installeur avec la nouvelle `pubkey` et **le faire installer à la main par chaque utilisateur** : les installations existantes n'accepteront plus jamais aucune mise à jour automatique |
 | Clé de signature compromise (fuite, pas perte) | ~1 release | - | Séquence de transition de la § Rotation : version signée avec l'ancienne clé portant la nouvelle `pubkey`, attendre que tout le monde l'ait prise, puis basculer |
 | Release cassée en ligne | ~30 min | - | Dépublier, roll-forward `PATCH` (cf. § Rollback) |
 | Variables `API_KEYS__*` perdues | ~1 h | - | Regénérer une clé par utilisateur connu, redéployer l'API, retransmettre. Coût réel : recontacter tout le monde |
 | Run interrompu (côté utilisateur) | Immédiat | 0 fichier touché | Reprise depuis le plan de run persisté au fil de l'eau, aucun fichier musical n'ayant été modifié avant confirmation globale |
 | Tags écrits par erreur (côté utilisateur) | Quelques minutes | 0 | Rollback par run ou par morceau depuis le dump des tags d'origine, tant que son dump n'a pas été purgé (30 jours) |
 
-> **RTO** = Recovery Time Objective (temps max pour restaurer)
-> **RPO** = Recovery Point Objective (perte de données max acceptable)
+> ⚠️ **La ligne « clé de signature perdue » est la seule de ce document sans procédure de retour.** C'est ce qui justifie que sa sauvegarde soit vérifiée avant chaque release, pas seulement le jour de sa génération.
 
-> ⚠️ **La ligne « clé de signature perdue » est la seule de ce document sans procédure de retour.** C'est ce qui justifie que sa sauvegarde soit vérifiée avant chaque release, et pas seulement le jour de sa génération.
+### Mise en place de la démo
+
+Configuration posée le 2026-10-26 avec la release 1.1.0. Procédure d'origine pas à pas : [spec 04 de la démo](superpowers/specs/demo-web-publique/04-image-et-deploiement-design.md). État à reconstituer si Dokploy est à refaire :
+
+- **DNS** : un enregistrement `demo-techno-tagger` de même cible que l'apex du domaine
+- **Dokploy** : projet `Techno Tagger`, environment par défaut `production`, service Compose `techno-tagger-demo` depuis GitHub (branche `main`, fichier `demo/compose.yaml`). **Isolated Deployment** activé, **déploiement automatique coupé** (la CI déclenche), `DEMO_IMAGE` sur `latest` (onglet Environment), domaine `demo-techno-tagger.thibaud-geisler.com` vers le service `demo` sur le port `8080` en HTTPS Let's Encrypt, **aucun middleware d'en-têtes** attaché
+- **Premier déploiement par le bouton Deploy**, une fois l'image publiée
+- **GHCR** : le paquet de la démo doit être **public** pour que Dokploy le tire sans identifiants (relevé public à l'issue du premier run, 2026-10-26). S'il naît privé, le passer en public puis relancer la publication de la démo (« Re-run job »)
+- **Sonde de disponibilité externe** (le service déjà utilisé pour le portfolio) : requête HTTP sur `https://demo-techno-tagger.thibaud-geisler.com/healthz` toutes les 5 minutes, alerte email au changement d'état. Elle ne surveille pas l'échéance du certificat, option payante du service (relevé le 2026-10-26). Pour éprouver la chaîne d'alerte, pointer la sonde sur `/nope.js` (404) : une route sans extension ne convient pas, la démo y répond `index.html` en `200`
+- **Cookies du portfolio** : ils restent **sans attribut `Domain=`**, un cookie posé sur le domaine parent serait lisible par le sous-domaine de la démo
 
 ---
 
 # ⚡ Performance
 
-Pas de test de non-régression de performance au MVP : le facteur limitant est la latence de techno-scraper, pas la machine locale, et mesurer ça en CI ne testerait rien du code de ce projet. Les repères ci-dessous sont des **baselines opérationnelles**, mesurées ou marquées « à mesurer ».
+Pas de test de non-régression de performance : le facteur limitant est la latence de techno-scraper, pas la machine locale et mesurer ça en CI ne testerait rien du code de ce projet. Les repères ci-dessous sont des **baselines opérationnelles**, mesurées ou marquées « à mesurer ».
 
 ## Benchmarks
 
@@ -767,7 +728,7 @@ Pas de test de non-régression de performance au MVP : le facteur limitant est l
 | Phase d'écriture, 100 morceaux | Quelques secondes, pochettes déjà en cache | à mesurer |
 | Taille de l'installeur | Baseline pour détecter une inflation ultérieure | **24,3 Mo** (v0.11.0, 2026-10-21) |
 
-> **Protocole de la mesure de démarrage** (2026-08-27) : prototype embarquant les dépendances réelles du sidecar (mutagen, rapidfuzz, httpx2, keyring, sentry-sdk), lancé par un process parent **via un pipe**, comme le fera Tauri. Le chiffre est le délai entre le lancement et l'arrivée de la première ligne NDJSON, médiane sur 5 exécutions. Un hello-world aurait mesuré zéro : le coût d'extraction de `--onefile` est proportionnel au poids des dépendances embarquées.
+> **Protocole de la mesure de démarrage** (2026-08-27) : prototype embarquant les dépendances réelles du sidecar (mutagen, rapidfuzz, httpx2, keyring, sentry-sdk), lancé par un process parent **via un pipe**, comme Tauri. Le chiffre est le délai entre le lancement et l'arrivée de la première ligne NDJSON, médiane sur 5 exécutions. Un hello-world aurait mesuré zéro : le coût d'extraction de `--onefile` est proportionnel au poids des dépendances embarquées.
 
 > ⚠️ **La mesure est antérieure à l'entrée de `pydantic`** dans les dépendances du sidecar (cf. [VERSIONS.md § Pydantic](VERSIONS.md#pydantic)). `pydantic-core` étant une extension native, c'est du poids embarqué en plus : les deux chiffres de démarrage et les deux tailles produites sont à refaire au premier build réel avant de servir de baseline. Le verdict `--onedir` n'est pas en jeu, l'écart entre les deux modes étant d'un ordre de grandeur.
 
@@ -776,10 +737,10 @@ Pas de test de non-régression de performance au MVP : le facteur limitant est l
 ## Optimisations
 
 - [x] Mode PyInstaller choisi sur mesure, pas sur intuition : `--onedir` (cf. § Benchmarks)
-- [ ] Pool de concurrence aligné sur les sémaphores de l'API, tout dépassement se transformant en `504` ([ADR-017](adrs/017-taille-pool-concurrence.md))
-- [ ] Timeout client supérieur au `request_timeout` de l'API (~100 s), sinon un `504` structuré passe pour une panne réseau locale
+- [x] Pool de concurrence aligné sur les sémaphores de l'API (3 Beatport, 2 Bandcamp, 5 SoundCloud), tout dépassement se transformant en `504` ([ADR-017](adrs/017-taille-pool-concurrence.md)) (2026-10-13)
+- [x] Timeout de lecture du client à 100 s, au-dessus du budget de 90 s de l'API, sinon un `504` structuré passe pour une panne réseau locale (2026-10-13)
 - [ ] Cache vérifié sur un re-run réel : le second passage sur le même dossier doit être quasi instantané côté réseau
-- [ ] Éviction LRU vérifiée sous plafond : le dossier de cache ne doit jamais dépasser 500 Mo
+- [x] Éviction LRU sous le plafond de 500 Mo, tenue par les tests du sidecar (2026-09-25)
 
 ---
 
@@ -795,12 +756,9 @@ Pas de test de non-régression de performance au MVP : le facteur limitant est l
 - [Sentry : Options Python](https://docs.sentry.io/platforms/python/configuration/options/) : `data_collection`, `server_name`, `before_send`
 - [PyInstaller](https://pyinstaller.org) : modes `--onefile` et `--onedir`
 - [Dependabot : options de configuration](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference) : `package-ecosystem`, `directory`, `groups`
-- [pnpm : intégration continue](https://pnpm.io/continuous-integration) : `pnpm/setup`, et pourquoi Corepack n'est plus recommandé
+- [pnpm : intégration continue](https://pnpm.io/continuous-integration) : `pnpm/setup` et pourquoi Corepack n'est plus recommandé
 
 ## Ressources Complémentaires
 - [ARCHITECTURE.md](ARCHITECTURE.md) : infrastructure, sécurité et observabilité à haut niveau, modes de panne
 - [VERSIONS.md](VERSIONS.md) : versions retenues, contraintes croisées et montées bloquées, dont le mode de panne de Dependabot sur un lockfile pnpm multi-document
-- ADRs opérationnels : [012 clé API et keyring](adrs/012-securite-cle-api-keyring.md), [013 cache jetable](adrs/013-cache-disque-jetable.md), [014 observabilité et vie privée](adrs/014-observabilite-sentry-et-rgpd.md), [015 cibles de distribution](adrs/015-cibles-distribution-windows.md), [016 multi-clés](adrs/016-multi-cles-techno-scraper.md), [018 versionnement des artefacts](adrs/018-versionnement-plan-de-run.md), [021 visibilité du dépôt](adrs/021-visibilite-du-depot.md)
-- [techno-scraper : PRODUCTION.md](https://github.com/thibaud57/techno-scraper/blob/HEAD/docs/PRODUCTION.md) : chaîne release-please et pièges de squash-merge, dont ce projet hérite
 - [PythonGUIs : antivirus et PyInstaller](https://www.pythonguis.com/faq/problems-with-antivirus-software-and-pyinstaller/) : pourquoi `--onefile` déclenche les heuristiques
-- [The Twelve-Factor App](https://12factor.net/) : référence dont ce projet s'écarte volontairement, faute de serveur et de variables de configuration au runtime (hormis `TECHNO_TAGGER_SENTRY_SELFTEST`, réservée au diagnostic)
