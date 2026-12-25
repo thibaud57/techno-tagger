@@ -58,13 +58,13 @@ Application desktop à trois couches, sans serveur ni port ouvert. Le « backend
 | Sidecar Python | Tout le métier : lecture/écriture des tags (mutagen), appels à techno-scraper, scoring rapidfuzz, copie ou déplacement de fichiers, renommage, rollback, plan de run, rapports |
 | Tauri / Rust | Colle uniquement : `Command.sidecar()`, permissions, packaging, updater, instance unique, fenêtre sans décorations (barre de titre dans l'interface) |
 
-La clé `X-API-Key` vit dans le process Python et ne touche jamais le JavaScript de la webview.
+La clé `X-API-Key` vit dans le process Python : saisie une fois dans les Réglages, elle ne revient jamais vers la webview.
 
 ## Organisation Code
 
 Dépôt unique, trois zones : `src/` (Angular), `sidecar/` (Python), `src-tauri/` (Rust). Le code Rust est une zone morte, tout le code écrit vit dans les deux premières.
 
-> Arborescence détaillée : [ARCHITECTURE.md § Arborescence](ARCHITECTURE.md#arborescence).
+> Zones et dossiers : [ARCHITECTURE.md § Organisation du Code](ARCHITECTURE.md#organisation-du-code).
 
 ## Contrat sidecar ↔ UI
 
@@ -90,7 +90,7 @@ Trois états après interrogation d'une source : **auto** (candidat au-dessus du
 - Tags audio : **mutagen**, pur Python sans dépendance native, couvrant les quatre formats retenus, WAV compris. pytaglib (bindings TagLib C++) écrit les mêmes formats mais impose une dépendance native à empaqueter avec PyInstaller.
 - Matching : **rapidfuzz**, successeur de fuzzywuzzy, MIT
 - Client HTTP : **httpx2**, fork de maintenance de httpx repris par l'équipe Pydantic, en asyncio, pool de concurrence borné. Pas de curl_cffi, l'app n'appelle que sa propre API.
-- Secrets : **keyring**, côté Python, pour que la clé API ne transite jamais par le JavaScript
+- Secrets : **keyring**, côté Python, pour que la clé API ne soit ni stockée ni relue côté JavaScript
 - Protocole : **pydantic**, modèles des commandes et des événements NDJSON
 - Packaging : **PyInstaller**, qui ne cross-compile pas : un binaire par plateforme, donc un seul tant qu'on reste sur Windows
 - Outillage : uv, Ruff, Mypy strict, pytest (aligné sur techno-scraper)
@@ -338,7 +338,7 @@ Rien à mettre en place tant que la distribution ne s'élargit pas : le canal se
 
 - **Performance** : un run type traite 100 morceaux. Le débit est tenu par techno-scraper, pas par l'application ; le pool de concurrence doit rester borné pour ne pas la saturer. Le cache évite de repayer un re-run sur le même dossier.
 - **Scalabilité** : sans objet, application locale mono-utilisateur.
-- **Sécurité** : la clé API ne transite jamais par la webview, elle vit dans le sidecar et est stockée dans le trousseau de l'OS. Aucune donnée personnelle ne quitte la machine : le SDK Sentry est durci, et l'envoi du rapport reste un geste manuel.
+- **Sécurité** : la clé API est saisie une fois puis vit dans le sidecar, stockée dans le trousseau de l'OS, sans jamais revenir vers la webview. Aucune donnée personnelle ne part vers Sentry, dont le SDK est durci ; les recherches envoient l'artiste et le titre à techno-scraper, l'envoi du rapport reste un geste manuel.
 - **Intégrité des fichiers** : rien n'est écrit avant confirmation globale, les tags d'origine sont sauvegardés avant réécriture, et la phase d'écriture est séparable et testable sans réseau ni interface.
 - **Packaging** : c'est le vrai coût du projet, et le limiter à Windows au MVP le rend indolore. Le binaire du sidecar doit porter le suffixe target-triple (`tagger-x86_64-pc-windows-msvc.exe`), Tauri refuse de bundler sans. Un installeur non signé déclenche l'avertissement SmartScreen, contournable en deux clics.
 
