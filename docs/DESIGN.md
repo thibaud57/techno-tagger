@@ -297,7 +297,7 @@ technologies: ["Angular", "PrimeNG", "Tailwind CSS", "tailwindcss-primeui", "Pri
 | Padding vertical de page | `py-8` | Toutes les pages |
 | Espacement entre sections | `gap-6` | Blocs d'une page : titre, actions, progression, bloc principal |
 | Rythme interne d'une section | `gap-2` ce qui forme un tout, `gap-4` ce qui reste distinct | Toutes les sections |
-| Écarts hors échelle | 12px (`gap-3`, `py-3`) et 2px (`gap-0.5`, `py-0.5`) | Tolérés avec leur raison écrite à côté du code |
+| Écarts hors échelle | 12px (`gap-3`, `py-3`), 2px (`gap-0.5`, `py-0.5`) et 14px du padding de cellule d'Aura (`px-3.5`) | Tolérés avec leur raison écrite à côté du code |
 | Padding d'une surface | `p-6` panneau, `p-4` détail déplié, `p-2` menu, 18px modale et carte | Plus la surface est grande, plus le padding l'est |
 | Hauteur de contrôle | `28px` (`size="small"`), carré à icône seule | Tout bouton hors `link` et tout champ |
 | Barre de titre | `40px` plus son filet, boutons de fenêtre de `46px` | Largeur des boutons de Windows 11 |
