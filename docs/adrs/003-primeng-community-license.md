@@ -115,7 +115,7 @@ Les contreparties de la Community License sont assumées et documentées : clé 
 ## Négatives
 
 - `PRIMENG_LICENSE_KEY` devient un secret de CI, injecté au build et présent dans le bundle distribué
-- Un renouvellement oublié se manifestera chez les utilisateurs par un avis de licence, jamais en développement local, et la période de grâce n'est que de 30 jours
+- Un renouvellement oublié se manifestera chez les utilisateurs par un avis de licence, comme en développement local, et la période de grâce n'est que de 30 jours
 - Le Theme Designer n'étant pas inclus, toute personnalisation de thème passe par `definePreset()` écrit à la main
 - Si PrimeTek durcit à nouveau sa politique, la migration sera à faire avec du code écrit contre PrimeNG entre-temps
 - **La bascule ne s'arrête pas aux composants** : PrimeNG v22 tire `@primeicons/angular ^8.0.0`, sous la même licence PrimeUI, la dernière version MIT du paquet d'icônes étant `primeicons` 7.0.0. La dépendance à PrimeTek couvre donc aussi le jeu d'icônes, et une bascule vers Optimus UI demanderait de traiter les deux, la police `primeicons` 7.0.0 restant disponible en MIT pour ce cas

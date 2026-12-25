@@ -18,7 +18,7 @@ Deux questions distinctes se posent : où stocker la clé sur la machine, et fau
 
 # 🧩 Problème
 
-Comment stocker la clé API sans qu'elle transite par la webview ni ne se retrouve extractible du binaire distribué, et selon quel modèle la distribuer ?
+Comment stocker la clé API sans qu'elle revienne vers la webview ni ne se retrouve extractible du binaire distribué, et selon quel modèle la distribuer ?
 
 ---
 
@@ -29,7 +29,7 @@ Comment stocker la clé API sans qu'elle transite par la webview ni ne se retrou
 **Description :** Chaque utilisateur saisit sa propre clé dans les Settings. Le sidecar la range dans le trousseau de l'OS via **keyring** et ne la renvoie jamais à l'interface.
 
 **Avantages :**
-- **La clé ne touche jamais le JavaScript de la webview** : elle est saisie, transmise une fois au sidecar par la commande `set_api_key`, puis vit exclusivement côté Python
+- **La clé ne revient jamais vers la webview** : elle est saisie, transmise une fois au sidecar par la commande `set_api_key`, puis vit exclusivement côté Python
 - keyring parle nativement au Credential Manager Windows et au Keychain macOS, donc chiffrement délégué à l'OS
 - Une clé compromise se révoque **individuellement**, sans rediffuser l'application
 - Le binaire distribué ne contient aucun secret
@@ -50,7 +50,7 @@ Comment stocker la clé API sans qu'elle transite par la webview ni ne se retrou
 - Un seul mécanisme de stockage pour tous les secrets de l'application
 
 **Inconvénients :**
-- **La clé transiterait par le JavaScript de la webview**, ce qui annulerait exactement le bénéfice recherché
+- **La clé transiterait par le JavaScript de la webview à chaque besoin**, ce qui annulerait exactement le bénéfice recherché
 - Un coffre applicatif à déverrouiller, là où le trousseau de l'OS est déjà déverrouillé par la session
 - keyring couvre déjà le besoin nativement, sans code Rust
 
@@ -77,7 +77,7 @@ Comment stocker la clé API sans qu'elle transite par la webview ni ne se retrou
 
 **keyring côté Python, une clé distincte par utilisateur, saisie dans les Settings.**
 
-Le choix du stockage découle du modèle de menace : le bénéfice recherché est que la clé ne soit jamais manipulable depuis le contexte JavaScript de la webview. Stronghold, en la faisant passer par le JavaScript pour l'envoyer au sidecar, annulerait ce bénéfice.
+Le choix du stockage découle du modèle de menace : le bénéfice recherché est que la clé enregistrée ne soit jamais relisible depuis le contexte JavaScript de la webview. Stronghold, en la faisant repasser par le JavaScript à chaque envoi au sidecar, annulerait ce bénéfice.
 
 Le choix du modèle de distribution découle du coût de la révocation. Une clé partagée compilée dans le binaire est extractible par construction, et sa révocation punit tout le monde.
 

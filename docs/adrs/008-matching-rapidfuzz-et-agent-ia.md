@@ -82,7 +82,7 @@ Quel moteur de matching retenir, et faut-il confier l'arbitrage à un modèle de
 
 **rapidfuzz au MVP. Agent IA PydanticAI en renfort Post-MVP, jamais en remplacement.**
 
-fuzzywuzzy est écarté sur la licence : distribuer un binaire embarquant du GPLv2 n'est pas une question qu'on veut avoir à se poser. rapidfuzz descend d'ailleurs d'une version MIT de fuzzywuzzy, si bien que **le changement de bibliothèque** ne déplace pas les scores. Le changement de source, lui, les déplace : les seuils de la CLI restent à recalibrer, cf. Conséquences négatives.
+fuzzywuzzy est écarté sur la licence : distribuer un binaire embarquant du GPLv2 n'est pas une question qu'on veut avoir à se poser. rapidfuzz descend d'ailleurs d'une version MIT de fuzzywuzzy, si bien que **le changement de bibliothèque** garde l'échelle des scores. Le changement de source, lui, la déplace : les seuils de la CLI restent à recalibrer, cf. Conséquences négatives.
 
 L'agent IA est repoussé parce qu'en faire un prérequis reviendrait à exiger une clé de fournisseur payante de chaque ami DJ pour que l'outil démarre. En renfort, il ne coûte rien à qui ne l'active pas, et il se branche là où le fuzzy s'arrête réellement.
 

@@ -56,7 +56,7 @@ Sur quoi reposent les modèles du protocole, sachant que la validation runtime p
 - La validation découle des annotations déjà nécessaires au gate Mypy strict, sans code parallèle à maintenir
 - `model_validate_json()` parse et valide une ligne NDJSON en une passe, dans le cœur Rust
 - `ValidationError.errors()` rend une structure exploitable telle quelle dans les `params` de l'événement `error`
-- La migration d'un plan versionné a un point d'entrée unique et testable, le `model_validator(mode="before")`
+- La migration d'un rapport versionné a un point d'entrée unique et testable, le `model_validator(mode="before")`
 - Un plugin Mypy est distribué avec la bibliothèque, et PydanticAI (Post-MVP, [ADR-008](008-matching-rapidfuzz-et-agent-ia.md)) repose sur la même définition de modèles
 
 **Inconvénients :**
