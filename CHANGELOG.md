@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.14](https://github.com/thibaud57/techno-tagger/compare/v1.1.13...v1.1.14) (2026-12-25)
+
+
+### Bug Fixes
+
+* commentaire sur les builds non approuvés de pnpm ([#253](https://github.com/thibaud57/techno-tagger/issues/253)) ([cac6096](https://github.com/thibaud57/techno-tagger/commit/cac6096beb9cee8605a0e99cc9d0d18a727420e4))
+* **ui:** focus clavier visible, liste des runs passés à la taille minimale, libellé de playlist ([#255](https://github.com/thibaud57/techno-tagger/issues/255)) ([cac6096](https://github.com/thibaud57/techno-tagger/commit/cac6096beb9cee8605a0e99cc9d0d18a727420e4))
+
 ## [1.1.13](https://github.com/thibaud57/techno-tagger/compare/v1.1.12...v1.1.13) (2026-12-10)
 
 
