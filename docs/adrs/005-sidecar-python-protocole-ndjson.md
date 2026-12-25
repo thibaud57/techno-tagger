@@ -98,7 +98,7 @@ Le protocole est traité comme une petite API, pas comme un détail d'implément
 
 - Le métier est débogable en ligne de commande, sans lancer l'application, tout au long du développement
 - L'interface devient remplaçable sans toucher au métier
-- La clé API vit dans le process Python et ne touche jamais le JavaScript de la webview (cf. [ADR-012](012-securite-cle-api-keyring.md))
+- La clé API vit dans le process Python et ne revient jamais vers la webview, qui ne la manipule qu'à la saisie (cf. [ADR-012](012-securite-cle-api-keyring.md))
 - Le pipeline conserve son état en mémoire, ce qui rend la file d'arbitrage et le pool asyncio triviaux
 
 ## Négatives
@@ -114,7 +114,7 @@ Le protocole est traité comme une petite API, pas comme un détail d'implément
 
 Les types TypeScript sont maintenus à la main plutôt que générés : le contrat compte une vingtaine de types et se stabilise une fois figé, une chaîne de génération coûterait plus cher qu'elle ne rapporte.
 
-Le protocole ne transporte aucun secret : la clé API n'apparaît ni dans les commandes, ni dans les événements. Les Settings envoient `set_api_key`, le sidecar la range dans le trousseau et ne la renvoie jamais.
+La clé API n'apparaît que dans la commande de saisie et dans aucun événement. Les Settings envoient `set_api_key`, le sidecar la range dans le trousseau et ne la renvoie jamais.
 
 > 🔴 **Le streaming ligne à ligne ne s'obtient jamais par défaut : le tampon de sortie doit être vidé à chaque ligne.** Un binaire PyInstaller lancé par un parent via un pipe, donc sans TTY, **ne respecte ni `-u` ni `PYTHONUNBUFFERED`** ([pyinstaller#8426](https://github.com/pyinstaller/pyinstaller/issues/8426), fermée en `not planned` : le défaut est permanent), et le `-u` du bootloader reste inopérant sur Windows, bootloader et DLL Python étant liés à des runtimes C distincts ([pyinstaller#1441](https://github.com/pyinstaller/pyinstaller/issues/1441)). Sans intervention, progression et demandes d'arbitrage restent dans le buffer jusqu'à la fin du run, et l'interface paraît figée. Le défaut se manifeste **aussi en `tauri dev`** : Tauri exige le binaire dès la compilation, et un flux redirigé bufferise de toute façon.
 >
