@@ -23,9 +23,9 @@ Exclut les commandes de tagging, d'arbitrage, de rattrapage, d'écriture, de rol
 
 ## Dependencies
 
-- `01-parsing-playlists-design.md` (statut: implemented) : fournit `list_playlists()` et `read_playlist()`, dispatchés par `list_playlists` et `extract_playlist`.
-- `02-resolution-extraction-fichiers-design.md` (statut: implemented) : fournit `extract()` et son rappel de progression, source des événements `progress`.
-- `03-rapport-extraction-design.md` (statut: implemented) : fournit `write_extraction_report()`, dont le chemin remonte dans `extraction_finished`.
+- `01-parsing-playlists-design.md` : fournit `list_playlists()` et `read_playlist()`, dispatchés par `list_playlists` et `extract_playlist`.
+- `02-resolution-extraction-fichiers-design.md` : fournit `extract()` et son rappel de progression, source des événements `progress`.
+- `03-rapport-extraction-design.md` : fournit `write_extraction_report()`, dont le chemin remonte dans `extraction_finished`.
 
 ## Files touched
 

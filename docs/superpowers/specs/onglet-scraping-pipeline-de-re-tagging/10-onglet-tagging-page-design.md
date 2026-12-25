@@ -23,9 +23,9 @@ Exclut la bascule du signal sonore et les autres réglages (Feature 7), le réca
 
 ## Dependencies
 
-- `08-service-sidecar-tagging-design.md` (statut: implemented) : `startTagging`, `taggingTracks`, `taggingProgress`, `tagging`, `taggingFinished`.
-- `09-liste-du-run-design.md` (statut: implemented) : `RunListComponent`.
-- `05-cle-api-design.md` (statut: implemented) : `apiKeyConfigured`, sans quoi le lancement reste bloqué.
+- `08-service-sidecar-tagging-design.md` : `startTagging`, `taggingTracks`, `taggingProgress`, `tagging`, `taggingFinished`.
+- `09-liste-du-run-design.md` : `RunListComponent`.
+- `05-cle-api-design.md` : `apiKeyConfigured`, sans quoi le lancement reste bloqué.
 
 ## Références de design
 

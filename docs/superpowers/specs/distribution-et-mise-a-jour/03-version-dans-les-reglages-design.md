@@ -31,7 +31,7 @@ Exclut :
 
 ## Dependencies
 
-- `02-invite-de-mise-a-jour-design.md` (statut: draft) : `UpdateService`, `APP_UPDATER`, les fixtures `availableUpdate` et `updaterStub`, plus la modale qu'ouvre une mise à jour trouvée.
+- `02-invite-de-mise-a-jour-design.md` : `UpdateService`, `APP_UPDATER`, les fixtures `availableUpdate` et `updaterStub`, plus la modale qu'ouvre une mise à jour trouvée.
 
 Hors feature :
 - la section Administration, `SettingsRowComponent`, les rangées Cache et Logs et le `mountWith(overrides, section)` de son spec, livrés par la Feature 7 (sub-projects `langue-et-signal-sonore` et `administration-cache-et-logs`).

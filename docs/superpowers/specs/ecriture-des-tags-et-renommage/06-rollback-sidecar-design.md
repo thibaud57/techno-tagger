@@ -23,10 +23,10 @@ Exclut le service et le store Angular (sub-project 08), les boutons et confirmat
 
 ## Dependencies
 
-- `02-dump-tags-origine-design.md` (statut: implemented) : `TagDump`, `DumpEntry` et son `renamed_path`, `load_dump`, `dump_dir`, `dump_path`, `restore_tags` et `TagDumpUnreadableError`
-- `03-renommage-fichiers-design.md` (statut: implemented) : `RenameError`, `extended_path`, `_taken_by_another_file` (casse seule)
-- `04-phase-ecriture-sidecar-design.md` (statut: implemented) : `TrackState` et `FailureReason` étendus par l'écriture, `TrackRecord`, `RunWriter.retry` qui ne vise que `write_error`
-- `05-protocole-ndjson-ecriture-design.md` (statut: implemented) : créneau d'écriture de la session, `CurrentRun`, `WriteInProgressError`, attente par `shutdown`, traduction `PipelineEvent`
+- `02-dump-tags-origine-design.md` : `TagDump`, `DumpEntry` et son `renamed_path`, `load_dump`, `dump_dir`, `dump_path`, `restore_tags` et `TagDumpUnreadableError`
+- `03-renommage-fichiers-design.md` : `RenameError`, `extended_path`, `_taken_by_another_file` (casse seule)
+- `04-phase-ecriture-sidecar-design.md` : `TrackState` et `FailureReason` étendus par l'écriture, `TrackRecord`, `RunWriter.retry` qui ne vise que `write_error`
+- `05-protocole-ndjson-ecriture-design.md` : créneau d'écriture de la session, `CurrentRun`, `WriteInProgressError`, attente par `shutdown`, traduction `PipelineEvent`
 
 ## Files touched
 

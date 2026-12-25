@@ -28,8 +28,8 @@ Ce sub-project ajoute l'écran récapitulatif d'un run écrit : un bouton « Ré
 
 ## Dependencies
 
-- `04-protocole-ndjson-plan-rapport-design.md` (statut: draft) : `TrackResolvedEvent.source_url` dans `protocol.ts`.
-- `05-reprise-ui-design.md` (statut: draft) : `SidecarService.prepareRun`, la remise à zéro d'un lancement, que ce sub-project élargit à un dossier nul pour `clearRun()`.
+- `04-protocole-ndjson-plan-rapport-design.md` : `TrackResolvedEvent.source_url` dans `protocol.ts`.
+- `05-reprise-ui-design.md` : `SidecarService.prepareRun`, la remise à zéro d'un lancement, que ce sub-project élargit à un dossier nul pour `clearRun()`.
 
 ## Références de design
 

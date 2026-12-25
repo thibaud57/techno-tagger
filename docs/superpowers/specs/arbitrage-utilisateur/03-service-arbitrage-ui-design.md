@@ -23,7 +23,7 @@ Exclut tout composant et la visibilité de la modale (ouverture, croix, réouver
 
 ## Dependencies
 
-- `02-protocole-ndjson-arbitrage-design.md` (statut: implemented) : commandes `resolve_arbitration` et `switch_arbitration_source`, événements `arbitration_required` et `arbitration_updated` et leurs champs, erreurs `arbitration_*` portant `command` et `params.track_id`.
+- `02-protocole-ndjson-arbitrage-design.md` : commandes `resolve_arbitration` et `switch_arbitration_source`, événements `arbitration_required` et `arbitration_updated` et leurs champs, erreurs `arbitration_*` portant `command` et `params.track_id`.
 
 ## Files touched
 

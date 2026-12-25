@@ -23,8 +23,8 @@ Exclut le plan de run et la reprise, qui relèvent de la Feature 6. Exclut la re
 
 ## Dependencies
 
-- `01-parsing-playlists-design.md` (statut: implemented) : fournit `TaggerError`, base des erreurs métier.
-- `02-resolution-extraction-fichiers-design.md` (statut: implemented) : fournit `ExtractionResult` et ses modèles, seule entrée de ce module.
+- `01-parsing-playlists-design.md` : fournit `TaggerError`, base des erreurs métier.
+- `02-resolution-extraction-fichiers-design.md` : fournit `ExtractionResult` et ses modèles, seule entrée de ce module.
 
 ## Files touched
 

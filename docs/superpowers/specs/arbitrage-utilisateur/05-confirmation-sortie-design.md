@@ -23,7 +23,7 @@ Exclut la reprise d'un travail interrompu (Feature 6), l'arrêt propre du sideca
 
 ## Dependencies
 
-- `03-service-arbitrage-ui-design.md` (statut: implemented) : `SidecarService.arbitrationCount`, à côté des signaux déjà livrés `SidecarService.extracting` et `SidecarService.tagging`. Les signaux `committed`, `writing`, `rollingBack` et `taggingRunId`, livrés avec l'écriture (Feature 5), alimentent les trois derniers travaux.
+- `03-service-arbitrage-ui-design.md` : `SidecarService.arbitrationCount`, à côté des signaux déjà livrés `SidecarService.extracting` et `SidecarService.tagging`. Les signaux `committed`, `writing`, `rollingBack` et `taggingRunId`, livrés avec l'écriture (Feature 5), alimentent les trois derniers travaux.
 
 ## Références de design
 

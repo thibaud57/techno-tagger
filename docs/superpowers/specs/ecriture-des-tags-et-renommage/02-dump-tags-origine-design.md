@@ -23,7 +23,7 @@ Exclut l'appel du dump avant l'écriture et l'enregistrement du chemin renommé 
 
 ## Dependencies
 
-- `01-ecriture-tags-design.md` (statut: implemented) : `TagField`, `TAG_FIELDS`, `write_tags`, `TagsWriteError`, `FileFailureReason`, construction des frames ID3.
+- `01-ecriture-tags-design.md` : `TagField`, `TAG_FIELDS`, `write_tags`, `TagsWriteError`, `FileFailureReason`, construction des frames ID3.
 
 ## Files touched
 

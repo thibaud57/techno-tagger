@@ -23,11 +23,11 @@ Exclut la décision d'arbitrage et l'appel Bandcamp déclenché par un refus (ep
 
 ## Dependencies
 
-- `01-lecture-tags-fichiers-design.md` (statut: implemented) : `list_audio_files`, `read_identity`, `TagsUnreadableError`, `TaggingFolderUnreadableError`, et le helper des fichiers audio de test.
-- `02-client-techno-scraper-design.md` (statut: implemented) : `TechnoScraperClient`, `TrackCandidate`, `Source`, `ApiKeyRejectedError`, `SourceUnavailableError`, `TrackNotFoundError`, `ApiContractError`, helpers de réponses.
-- `03-requete-et-scoring-design.md` (statut: implemented) : `build_query`, `classify`, `MatchingThresholds`, `Outcome`, `ScoredCandidate`.
-- `04-cache-et-pochettes-design.md` (statut: implemented) : `ArtworkFetcher`, `ArtworkUnavailableError`.
-- `05-cle-api-design.md` (statut: implemented) : la clé que le handler du sub-project 07 lira pour construire le client.
+- `01-lecture-tags-fichiers-design.md` : `list_audio_files`, `read_identity`, `TagsUnreadableError`, `TaggingFolderUnreadableError`, et le helper des fichiers audio de test.
+- `02-client-techno-scraper-design.md` : `TechnoScraperClient`, `TrackCandidate`, `Source`, `ApiKeyRejectedError`, `SourceUnavailableError`, `TrackNotFoundError`, `ApiContractError`, helpers de réponses.
+- `03-requete-et-scoring-design.md` : `build_query`, `classify`, `MatchingThresholds`, `Outcome`, `ScoredCandidate`.
+- `04-cache-et-pochettes-design.md` : `ArtworkFetcher`, `ArtworkUnavailableError`.
+- `05-cle-api-design.md` : la clé que le handler du sub-project 07 lira pour construire le client.
 
 ## Files touched
 
