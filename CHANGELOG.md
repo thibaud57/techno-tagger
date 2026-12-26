@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.15](https://github.com/thibaud57/techno-tagger/compare/v1.1.14...v1.1.15) (2026-12-26)
+
+
+### Bug Fixes
+
+* logs de la démo sans adresse du visiteur ([#260](https://github.com/thibaud57/techno-tagger/issues/260)) ([a1328fb](https://github.com/thibaud57/techno-tagger/commit/a1328fbaf0a7f2643eb2b1b9421424b2f7d8f3c1))
+
 ## [1.1.14](https://github.com/thibaud57/techno-tagger/compare/v1.1.13...v1.1.14) (2026-12-25)
 
 
