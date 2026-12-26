@@ -11,7 +11,7 @@ dependencies = [
     "keyring>=25.7.0,<26",
     "mutagen>=1.48.1,<2",
     "pydantic>=2.14.4,<3",
-    "rapidfuzz>=3.14.7,<4",
+    "rapidfuzz>=4.0.1,<5",
     "sentry-sdk>=3.0.2,<4",
 ]
 
