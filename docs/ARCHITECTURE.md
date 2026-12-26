@@ -125,7 +125,7 @@ graph TB
 ### Use-case 2 : Pipeline de re-tagging
 
 1. L'utilisateur choisit un dossier, typiquement la destination du use-case 1.
-2. Pour chaque fichier, la requête est construite depuis les tags ID3 artiste et titre, avec repli sur le nom de fichier nettoyé, ce qui couvre aussi bien les fichiers déjà à peu près taggés que les téléchargements sauvages nommés `track01.mp3`.
+2. Pour chaque fichier, la requête est construite depuis les tags ID3 artiste et titre, avec repli sur le nom de fichier nettoyé, ce qui couvre aussi bien les fichiers déjà à peu près taggés que les fichiers mal nommés, comme `track01.mp3`.
 3. Le sidecar interroge techno-scraper en pool asyncio borné (cf. § [Concurrence](#concurrence)), score les candidats avec rapidfuzz et classe chaque morceau en **auto**, **zone grise** ou **vide** (cf. § [Chaîne de résolution](#chaîne-de-résolution-dun-morceau)).
 4. Chaque décision est écrite au plan de run (use-case 6).
 5. Le pipeline ne s'arrête jamais : les morceaux ambigus s'empilent dans une file d'arbitrage (use-case 3), traitée en parallèle du réseau.

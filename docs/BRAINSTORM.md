@@ -370,7 +370,7 @@ Rien à mettre en place tant que la distribution ne s'élargit pas : le canal se
 - **Décision i18n** : ngx-translate vs Transloco vs `@angular/localize` ([ADR-004](adrs/004-i18n-ngx-translate.md))
 - **Décision Formats playlist** : VLC SQLite + M3U8 vs TXT Rekordbox (le M3U8 couvre Rekordbox, Traktor, foobar et VLC avec un seul parser ; le TXT dépend de la langue d'export, donc fragile)
 - **Décision Copy/Move** : toggle avec copie par défaut vs déplacement (la bibliothèque source reste intacte pendant que le re-tagging réécrit les fichiers ; une ligne de différence à l'implémentation)
-- **Décision Requête de recherche** : tags ID3 avec repli sur le nom de fichier vs nom de fichier seul (couvre aussi bien les fichiers déjà à peu près taggés que les téléchargements sauvages nommés `track01.mp3`)
+- **Décision Requête de recherche** : tags ID3 avec repli sur le nom de fichier vs nom de fichier seul (couvre aussi bien les fichiers déjà à peu près taggés que les fichiers mal nommés, comme `track01.mp3`)
 - **Décision Écriture** : batch final avec plan persisté au fil de l'eau vs écriture immédiate ([ADR-010](adrs/010-ecriture-batch-et-plan-de-run.md))
 - **Décision Emplacement du plan** : `appLocalDataDir()` vs dossier destination ([ADR-010](adrs/010-ecriture-batch-et-plan-de-run.md))
 - **Décision Arbitrage** : pipeline qui continue en fond vs mise en pause (le flux d'événements NDJSON est de toute façon imposé par la barre de progression ; une fois là, continuer en fond coûte quelques dizaines de lignes et masque le temps d'arbitrage derrière le temps réseau)
