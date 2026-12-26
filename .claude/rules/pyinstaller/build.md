@@ -9,7 +9,7 @@ paths:
 ## À faire
 - Lancer PyInstaller par `uv run` : sinon le binaire embarque les dépendances d'un autre environnement
 - Passer par un `.spec` versionné dès le deuxième hidden import : c'est du Python, donc relisible, diffable et commentable
-- Construire en `--onedir` et déclarer l'exe en `bundle.externalBin`, le dossier `_internal/` en `bundle.resources` (cf. [ARCHITECTURE.md § Arborescence](../../../docs/ARCHITECTURE.md#arborescence))
+- Construire en `--onedir` et déclarer l'exe en `bundle.externalBin`, le dossier `_internal/` en `bundle.resources` (cf. [ARCHITECTURE.md § Capacités Natives](../../../docs/ARCHITECTURE.md#capacités-natives))
 - Rester en mode console (`console=True` du `.spec`) : le mode fenêtré détache `stdin`/`stdout` sous Windows et casse le protocole NDJSON
 - Déclarer `pyinstaller-hooks-contrib` dans le groupe de dépendances de build : sans lui, sentry-sdk perd ses intégrations, silencieusement ou par `ImportError` selon la version
 - Lire le target triple depuis `rustc --print host-tuple` dans `build.py`, jamais en dur et copier le binaire suffixé dans `src-tauri/binaries/`

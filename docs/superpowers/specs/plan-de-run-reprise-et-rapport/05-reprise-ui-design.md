@@ -25,7 +25,7 @@ Ce sub-project ajoute l'annonce d'un run interrompu au lancement (`ResumeStore` 
 
 ## Dependencies
 
-- `04-protocole-ndjson-plan-rapport-design.md` (statut: draft) : `GetInterruptedRunCommand`, `ResumeRunCommand`, `DiscardRunCommand`, `InterruptedRunEvent`, `InterruptedRun`, `UnreadablePlan` dans `protocol.ts` et le cas d'`interrupted_run` reconnu sans effet dans `handleLine`.
+- `04-protocole-ndjson-plan-rapport-design.md` : `GetInterruptedRunCommand`, `ResumeRunCommand`, `DiscardRunCommand`, `InterruptedRunEvent`, `InterruptedRun`, `UnreadablePlan` dans `protocol.ts` et le cas d'`interrupted_run` reconnu sans effet dans `handleLine`.
 
 ## Références de design
 

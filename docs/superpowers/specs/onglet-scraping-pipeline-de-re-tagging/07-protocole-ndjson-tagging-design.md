@@ -23,10 +23,10 @@ Exclut `resolve_arbitration` et `switch_arbitration_source` (epic `arbitrage-uti
 
 ## Dependencies
 
-- `06-pipeline-resolution-design.md` (statut: implemented) : `open_run`, `resolve_run`, `LiveRun`, `TrackRecord`, événements internes, `RunSources` et `ApiKeyRejectedRunError`.
-- `05-cle-api-design.md` (statut: implemented) : `read_api_key`.
-- `04-cache-et-pochettes-design.md` (statut: implemented) : `DiskCache`, `ResponseCache`, `ArtworkFetcher`, `app_data_dir`.
-- `02-client-techno-scraper-design.md` (statut: implemented) : `TechnoScraperClient`.
+- `06-pipeline-resolution-design.md` : `open_run`, `resolve_run`, `LiveRun`, `TrackRecord`, événements internes, `RunSources` et `ApiKeyRejectedRunError`.
+- `05-cle-api-design.md` : `read_api_key`.
+- `04-cache-et-pochettes-design.md` : `DiskCache`, `ResponseCache`, `ArtworkFetcher`, `app_data_dir`.
+- `02-client-techno-scraper-design.md` : `TechnoScraperClient`.
 
 ## Files touched
 

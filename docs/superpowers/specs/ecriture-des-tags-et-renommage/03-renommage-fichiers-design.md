@@ -23,7 +23,7 @@ Exclut le moment du renommage dans l'enchaînement de l'écriture et le sort d'u
 
 ## Dependencies
 
-- `01-ecriture-tags-design.md` (statut: implemented) : `file_failures.FileFailureReason` et `file_failure_reason`, sortis d'`extraction.py`.
+- `01-ecriture-tags-design.md` : `file_failures.FileFailureReason` et `file_failure_reason`, sortis d'`extraction.py`.
 
 ## Files touched
 

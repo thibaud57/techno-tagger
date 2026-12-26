@@ -23,9 +23,9 @@ Exclut le récapitulatif filtrable (Feature 6), les boutons de rollback et l'ét
 
 ## Dependencies
 
-- `07-contrat-detail-avant-apres-design.md` (statut: implemented) : `SidecarService.taggingFolder`, le dossier de `run_started`
-- `08-service-ecriture-ui-design.md` (statut: implemented) : `commitRun()`, `retryWrite()`, signaux `committed`, `writing`, `writeProgress`, `writeFinished`, `rollingBack`, `errorFor("commit_run", "retry_write")`, `CloseGuard.blocked`, travaux `write` et `rollback`, libellés `app.close.write` et `app.close.rollback`
-- `09-ligne-depliee-avant-apres-design.md` (statut: implemented) : `RunListComponent` à sept colonnes, `TrackDetailComponent` et son input `interrupted`, `app-no-value`
+- `07-contrat-detail-avant-apres-design.md` : `SidecarService.taggingFolder`, le dossier de `run_started`
+- `08-service-ecriture-ui-design.md` : `commitRun()`, `retryWrite()`, signaux `committed`, `writing`, `writeProgress`, `writeFinished`, `rollingBack`, `errorFor("commit_run", "retry_write")`, `CloseGuard.blocked`, travaux `write` et `rollback`, libellés `app.close.write` et `app.close.rollback`
+- `09-ligne-depliee-avant-apres-design.md` : `RunListComponent` à sept colonnes, `TrackDetailComponent` et son input `interrupted`, `app-no-value`
 
 ## Références de design
 

@@ -28,9 +28,9 @@ Exclut la reprise d'un run arrêté (Feature 6). Le run interrompu reste arbitra
 
 ## Dependencies
 
-- `07-protocole-ndjson-tagging-design.md` (statut: implemented) : `CommandName`, `parse_command`, le dispatch de `__main__.py`.
-- `08-service-sidecar-tagging-design.md` (statut: implemented) : `SidecarService.send`, `TaggingRunStore.failed()`.
-- `10-onglet-tagging-page-design.md` (statut: implemented) : l'en-tête de la page et son bouton de lancement, dont celui-ci prend la place pendant la recherche.
+- `07-protocole-ndjson-tagging-design.md` : `CommandName`, `parse_command`, le dispatch de `__main__.py`.
+- `08-service-sidecar-tagging-design.md` : `SidecarService.send`, `TaggingRunStore.failed()`.
+- `10-onglet-tagging-page-design.md` : l'en-tête de la page et son bouton de lancement, dont celui-ci prend la place pendant la recherche.
 
 ## Références de design
 

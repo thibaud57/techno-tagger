@@ -23,7 +23,7 @@ Exclut le bouton de rollback d'un morceau dans le détail (sub-project 11), les 
 
 ## Dependencies
 
-- `07-contrat-detail-avant-apres-design.md` (statut: implemented) : `TaggingTrack.tagsBefore` (`system`, `comment`, 15 `TagValue` dans l'ordre de la table) et `tagsAfter`, clés du fichier écrit, valeur gardée en Après
+- `07-contrat-detail-avant-apres-design.md` : `TaggingTrack.tagsBefore` (`system`, `comment`, 15 `TagValue` dans l'ordre de la table) et `tagsAfter`, clés du fichier écrit, valeur gardée en Après
 
 ## Références de design
 

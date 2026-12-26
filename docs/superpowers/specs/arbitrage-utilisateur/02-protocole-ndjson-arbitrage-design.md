@@ -23,7 +23,7 @@ Exclut le miroir TypeScript et toute interface (sub-projects 03 et 04), et toute
 
 ## Dependencies
 
-- `01-file-arbitrage-sidecar-design.md` (statut: implemented) : `LiveRun`, `open_run`, `resolve_run`, `RunSources`, `Arbitration` (`choose`, `refuse(track_id, source)`, `show`), `ArbitrationUpdated`, `PendingArbitration` (`empty_reason`, `other`), erreurs `arbitration_*` déjà traduites.
+- `01-file-arbitrage-sidecar-design.md` : `LiveRun`, `open_run`, `resolve_run`, `RunSources`, `Arbitration` (`choose`, `refuse(track_id, source)`, `show`), `ArbitrationUpdated`, `PendingArbitration` (`empty_reason`, `other`), erreurs `arbitration_*` déjà traduites.
 
 ## Files touched
 

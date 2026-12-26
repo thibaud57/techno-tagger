@@ -44,9 +44,9 @@ Exclut :
 
 ## Dependencies
 
-- `01-chaine-de-signature-design.md` (statut: draft) : paire de clés, secrets, Release signée et contrôle des artefacts.
-- `02-invite-de-mise-a-jour-design.md` (statut: draft) : modale, badge, téléchargement et installation, ce que la recette exerce.
-- `03-version-dans-les-reglages-design.md` (statut: draft) : version lue dans les Réglages avant et après la mise à jour.
+- `01-chaine-de-signature-design.md` : paire de clés, secrets, Release signée et contrôle des artefacts.
+- `02-invite-de-mise-a-jour-design.md` : modale, badge, téléchargement et installation, ce que la recette exerce.
+- `03-version-dans-les-reglages-design.md` : version lue dans les Réglages avant et après la mise à jour.
 
 ## Files touched
 

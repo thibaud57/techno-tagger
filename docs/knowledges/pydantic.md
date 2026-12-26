@@ -264,7 +264,7 @@ plugins = ["pydantic.mypy"]
 - Le plugin génère la signature réelle d'`__init__`, produit un `model_construct` typé, vérifie les types de `default` et `default_factory`, et signale les champs non annotés
 - `pydantic-core` publie des wheels `cp314` et `cp314t` pour `win_amd64` : rien à compiler sur le runner Windows
 - `pyinstaller-hooks-contrib` livre un hook `pydantic` mis à jour pour la v2 : le cas nominal est couvert, la collecte se constate à l'exécution du binaire
-- Pydantic livre un `py.typed`, aucun paquet `types-*` n'est requis (cf. [VERSIONS.md § Pydantic](../VERSIONS.md#3-pydantic))
+- Pydantic livre un `py.typed`, aucun paquet `types-*` n'est requis (cf. [VERSIONS.md § Pydantic](../VERSIONS.md#pydantic))
 
 ---
 

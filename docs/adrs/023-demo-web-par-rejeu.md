@@ -12,7 +12,7 @@ technologies: ["Python", "Angular", "Tauri", "Dokploy", "GitHub Actions", "Pyodi
 
 Le portfolio du propriétaire veut un bouton « Voir la démo » qui ouvre l'application dans un navigateur, sur un sous-domaine dédié. L'application est une coquille Tauri dont tout le métier vit dans un sidecar Python empaqueté pour Windows, relié à l'interface par le protocole NDJSON (cf. [ADR-005](005-sidecar-python-protocole-ndjson.md)). L'interface parle au sidecar par un transport injectable (`SIDECAR_TRANSPORT`).
 
-Le sidecar ne tourne pas dans un navigateur : il appelle techno-scraper avec une clé API par utilisateur. Le dépôt est public (cf. [ADR-021](021-visibilite-du-depot.md)) et rien de personnel ne doit quitter la machine d'un utilisateur (cf. [ADR-014](014-observabilite-sentry-et-rgpd.md)). Une démo publique, ouverte à n'importe quel visiteur, ne peut donc ni embarquer de clé ni envoyer de saisie visiteur vers un service.
+Le sidecar ne tourne pas dans un navigateur : il appelle techno-scraper avec une clé API par utilisateur. Le dépôt est public (cf. [ADR-021](021-visibilite-du-depot.md)) et rien de personnel ne doit quitter la machine d'un utilisateur sans un geste de sa part (cf. [ADR-014](014-observabilite-sentry-et-rgpd.md)). Une démo publique, ouverte à n'importe quel visiteur, ne peut donc ni embarquer de clé ni envoyer de saisie visiteur vers un service.
 
 L'étude de faisabilité date du 2026-10-25.
 

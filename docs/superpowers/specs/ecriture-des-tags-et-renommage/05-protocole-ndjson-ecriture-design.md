@@ -23,7 +23,7 @@ Exclut le service et le store Angular de l'écriture (sub-project 08), l'écran 
 
 ## Dependencies
 
-- `04-phase-ecriture-sidecar-design.md` (statut: implemented) : `RunWriter`, `WriteProgress`, `WriteEvent`, états `written` / `write_error` et motifs d'écriture ; par lui, le dump (02) et sa `TagDumpWriteError`, `tag_dump.dump_dir`.
+- `04-phase-ecriture-sidecar-design.md` : `RunWriter`, `WriteProgress`, `WriteEvent`, états `written` / `write_error` et motifs d'écriture ; par lui, le dump (02) et sa `TagDumpWriteError`, `tag_dump.dump_dir`.
 
 ## Files touched
 

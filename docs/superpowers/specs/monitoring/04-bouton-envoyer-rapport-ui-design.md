@@ -23,7 +23,7 @@ Exclus : DESIGN.md et la maquette (export local et Claude Design), mis à jour h
 
 ## Dependencies
 
-- `03-protocole-ndjson-retour-design.md` (statut: draft) : `SidecarService.prepareFeedback`, `feedbackReady`, `feedbackPending` et l'erreur `prepare_feedback` routée par `errorFor`
+- `03-protocole-ndjson-retour-design.md` : `SidecarService.prepareFeedback`, `feedbackReady`, `feedbackPending` et l'erreur `prepare_feedback` routée par `errorFor`
 - **Prérequis hors feature** : `feature/settings` doit être commitée avant la Feature 9. `settings.admin.starting` (phrase du moteur qui démarre, lue par ce bouton), les modifications de `sidecar.service.ts`, `sidecar-stub.ts`, des fichiers i18n et de `docs/ARCHITECTURE.md` n'existent que dans son working tree au 2026-10-16
 
 ## Références de design

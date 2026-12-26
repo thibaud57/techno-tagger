@@ -24,7 +24,7 @@ Ce sub-project écrit le rapport de re-tagging d'un run (modèle versionné, ren
 
 ## Dependencies
 
-- `01-plan-run-sidecar-design.md` (statut: draft) : `run_files.write_atomically` pour les fichiers du rapport et le registre et `handle_commit_run` tel que 01 le réorganise (confirmation du plan avant l'écriture). C'est la seule dépendance : la reprise (02) n'intervient pas ici.
+- `01-plan-run-sidecar-design.md` : `run_files.write_atomically` pour les fichiers du rapport et le registre et `handle_commit_run` tel que 01 le réorganise (confirmation du plan avant l'écriture). C'est la seule dépendance : la reprise (02) n'intervient pas ici.
 
 ## Files touched
 

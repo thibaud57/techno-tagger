@@ -23,7 +23,7 @@ Exclut l'état des autres phases longues (re-tagging, arbitrage, rattrapage, éc
 
 ## Dependencies
 
-- `04-protocole-ndjson-playlist-design.md` (statut: implemented) : définit les commandes et les événements dont ce service est le miroir côté TypeScript.
+- `04-protocole-ndjson-playlist-design.md` : définit les commandes et les événements dont ce service est le miroir côté TypeScript.
 
 ## Files touched
 

@@ -21,7 +21,7 @@ Ce sub-project détecte le plan interrompu le plus récent, qu'il résume en un 
 
 ## Dependencies
 
-- `01-plan-run-sidecar-design.md` (statut: draft) : `RunPlan`, `PlanTrack`, `PlanArbitration`, `PlanThresholds`, `processed_count`, `plan_dir`, `load_plan`, `discard_plan`, `RunPlanUnreadableError`, `TrackRecord.decided`, `run_files.created_at_of`, `run_id_of` et `newest_first`, les helpers de test `run_plans` et le cycle de vie du plan (un seul plan ouvert à la fois, un plan confirmé est terminé, `cancel_run` garde le plan).
+- `01-plan-run-sidecar-design.md` : `RunPlan`, `PlanTrack`, `PlanArbitration`, `PlanThresholds`, `processed_count`, `plan_dir`, `load_plan`, `discard_plan`, `RunPlanUnreadableError`, `TrackRecord.decided`, `run_files.created_at_of`, `run_id_of` et `newest_first`, les helpers de test `run_plans` et le cycle de vie du plan (un seul plan ouvert à la fois, un plan confirmé est terminé, `cancel_run` garde le plan).
 
 ## Files touched
 

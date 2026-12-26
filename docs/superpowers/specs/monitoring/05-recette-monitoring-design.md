@@ -23,10 +23,10 @@ Exclus : la distribution et l'updater (`04-recette-distribution` de la Feature 8
 
 ## Dependencies
 
-- `01-payloads-sans-titre-design.md` (statut: draft) : `data_collection` fermé, liste fermée des messages, motif de chemin, ce que le payload inspecté doit montrer
-- `02-issue-de-retour-sidecar-design.md` (statut: draft) : Issue Form, label, URL bornée et export, ce que l'issue de recette exerce
-- `03-protocole-ndjson-retour-design.md` (statut: draft) : `prepare_feedback` et `feedback_ready` seulement : le champ `version` n'est pas touché par 03, c'est ce sub-project qui l'étend
-- `04-bouton-envoyer-rapport-ui-design.md` (statut: draft) : le bouton qui ouvre l'issue
+- `01-payloads-sans-titre-design.md` : `data_collection` fermé, liste fermée des messages, motif de chemin, ce que le payload inspecté doit montrer
+- `02-issue-de-retour-sidecar-design.md` : Issue Form, label, URL bornée et export, ce que l'issue de recette exerce
+- `03-protocole-ndjson-retour-design.md` : `prepare_feedback` et `feedback_ready` seulement : le champ `version` n'est pas touché par 03, c'est ce sub-project qui l'étend
+- `04-bouton-envoyer-rapport-ui-design.md` : le bouton qui ouvre l'issue
 
 ## Files touched
 

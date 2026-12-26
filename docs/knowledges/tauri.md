@@ -130,7 +130,7 @@ Contrairement à Tauri v1 où toutes les commandes IPC étaient accessibles, **v
 
 ### Description
 
-Huit plugins officiels couvrent les besoins natifs. Chacun a sa crate Rust et son paquet npm, **strictement alignés en version plugin par plugin** (cf. [VERSIONS.md](../VERSIONS.md#2-plugins-officiels-tauri-v2)).
+Huit plugins officiels couvrent les besoins natifs. Chacun a sa crate Rust et son paquet npm, **strictement alignés en version plugin par plugin** (cf. [VERSIONS.md](../VERSIONS.md#contraintes-croisées)).
 
 ### Exemple
 
@@ -138,7 +138,6 @@ Huit plugins officiels couvrent les besoins natifs. Chacun a sa crate Rust et so
 |---|---|
 | `shell` | Lancement du sidecar via `spawn()`, permission restreinte au binaire |
 | `dialog` | Sélection des dossiers source et destination, et du fichier de playlist |
-| `fs` | Accès aux chemins choisis, périmètre restreint |
 | `store` | Préférences : langue, seuils, mode copie/déplacement, signal sonore |
 | `os` | Lecture de la locale système au premier lancement (`locale()`, BCP-47) |
 | `opener` | Ouverture du dossier de logs, liens vers la fiche source |

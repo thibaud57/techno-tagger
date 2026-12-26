@@ -23,9 +23,9 @@ Exclut les commandes `commit_run` et `retry_write`, les gardes de phase, l'atten
 
 ## Dependencies
 
-- `01-ecriture-tags-design.md` (statut: implemented) : `project_tags`, `write_tags`, `TagsWriteError`, `TagField`, `FileFailureReason`, `file_failure_reason`.
-- `02-dump-tags-origine-design.md` (statut: implemented) : `read_original_tags`, `TagDump`, `DumpEntry`, `save_entries`, `record_renamed_path`, `rewrite_dump`, `TagDumpWriteError`.
-- `03-renommage-fichiers-design.md` (statut: implemented) : `plan_rename`, `RenamePlan`, `RenameError`.
+- `01-ecriture-tags-design.md` : `project_tags`, `write_tags`, `TagsWriteError`, `TagField`, `FileFailureReason`, `file_failure_reason`.
+- `02-dump-tags-origine-design.md` : `read_original_tags`, `TagDump`, `DumpEntry`, `save_entries`, `record_renamed_path`, `rewrite_dump`, `TagDumpWriteError`.
+- `03-renommage-fichiers-design.md` : `plan_rename`, `RenamePlan`, `RenameError`.
 
 ## Files touched
 

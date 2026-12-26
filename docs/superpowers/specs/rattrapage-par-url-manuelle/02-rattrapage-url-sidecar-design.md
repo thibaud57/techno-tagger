@@ -23,7 +23,7 @@ Exclut la commande `resolve_by_url`, son câblage dans `CurrentRun`, le refus d'
 
 ## Dependencies
 
-- `01-client-resolution-url-design.md` (statut: implemented) : `TechnoScraperClient.fetch_by_url`, `UnsupportedTrackUrlError` et les formes d'URL acceptées.
+- `01-client-resolution-url-design.md` : `TechnoScraperClient.fetch_by_url`, `UnsupportedTrackUrlError` et les formes d'URL acceptées.
 
 ## Files touched
 

@@ -33,7 +33,7 @@ Aucun module de démo n'entre dans le bundle desktop, et le desktop garde son co
 
 ## Dependencies
 
-- `01-enregistreur-de-scenario-design.md` (statut: draft) : le format de `src/demo/scenario.json`, ses chemins de démo (`paths`), ses réponses initiales (`get_version`, `get_interrupted_run`) et ses pochettes `artworks/<référence>.svg`. Le modèle exact est fixé par `docs/superpowers/plans/demo-web-publique/01-enregistreur-de-scenario.md`, Task 3, bloc Interfaces. Le lot 1 est implémenté avant celui-ci (ordre topologique) : `src/demo/` existe quand ce lot démarre.
+- `01-enregistreur-de-scenario-design.md` : le format de `src/demo/scenario.json`, ses chemins de démo (`paths`), ses réponses initiales (`get_version`, `get_interrupted_run`) et ses pochettes `artworks/<référence>.svg`. Le modèle exact est fixé par `docs/superpowers/plans/demo-web-publique/01-enregistreur-de-scenario.md`, Task 3, bloc Interfaces. Le lot 1 est implémenté avant celui-ci (ordre topologique) : `src/demo/` existe quand ce lot démarre.
 
 ## Références de design
 

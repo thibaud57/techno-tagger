@@ -23,7 +23,7 @@ Exclut : toute nouvelle modale, tout lien autre que « Voir les nouveautés », 
 
 ## Dependencies
 
-- `02-invite-de-mise-a-jour-design.md` (statut: implemented) : `UpdateService`, la modale, le badge, `APP_UPDATER` et les fixtures `availableUpdate` / `updaterStub`.
+- `02-invite-de-mise-a-jour-design.md` : `UpdateService`, la modale, le badge, `APP_UPDATER` et les fixtures `availableUpdate` / `updaterStub`.
 
 ## Références de design
 

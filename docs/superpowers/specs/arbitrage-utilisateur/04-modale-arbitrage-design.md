@@ -23,7 +23,7 @@ Exclut la confirmation à la fermeture de l'application (sub-project 05), toute 
 
 ## Dependencies
 
-- `03-service-arbitrage-ui-design.md` (statut: implemented) : `SidecarService.arbitrations`, `currentArbitration`, `arbitrationPosition`, `arbitrationCount`, `arbitrationBusy`, `hasPreviousArbitration`, `hasNextArbitration`, `errorFor(...)`, `chooseCandidate`, `refuseCandidates`, `showArbitrationSource`, `previousArbitration`, `nextArbitration`, et `taggingTracks` pour l'identité lue du morceau.
+- `03-service-arbitrage-ui-design.md` : `SidecarService.arbitrations`, `currentArbitration`, `arbitrationPosition`, `arbitrationCount`, `arbitrationBusy`, `hasPreviousArbitration`, `hasNextArbitration`, `errorFor(...)`, `chooseCandidate`, `refuseCandidates`, `showArbitrationSource`, `previousArbitration`, `nextArbitration`, et `taggingTracks` pour l'identité lue du morceau.
 
 ## Références de design
 

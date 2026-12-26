@@ -12,7 +12,7 @@ technologies: ["asyncio", "httpx2", "Python", "techno-scraper"]
 
 Le sidecar traite les morceaux en pool asyncio borné. Un run type compte 100 morceaux, chacun déclenchant un appel Beatport, éventuellement un appel Bandcamp, et un téléchargement de pochette.
 
-L'inspection de techno-scraper a rendu cette question déductible plutôt que mesurable. [`core/limits.py`](https://github.com/thibaud57/techno-scraper/blob/HEAD/src/technoscraper/core/limits.py) borne déjà la concurrence **sortante** par source avec des sémaphores :
+L'inspection de techno-scraper a rendu cette question déductible plutôt que mesurable. `core/limits.py` borne déjà la concurrence **sortante** par source avec des sémaphores :
 
 ```python
 _MAX_CONCURRENCY: dict[Source, int] = {
@@ -24,7 +24,7 @@ _MAX_CONCURRENCY: dict[Source, int] = {
 
 Le commentaire du module en donne la raison : « L'API est le point de sortie IP unique : une rafale d'un consommateur fait bannir *notre* IP, donc tous les consommateurs. »
 
-Trois autres valeurs de [`core/config.py`](https://github.com/thibaud57/techno-scraper/blob/HEAD/src/technoscraper/core/config.py) complètent le tableau : `http_timeout: 15`, `http_max_retries: 3` (un fetch peut donc durer une soixantaine de secondes) et `request_timeout: 90`, au-delà duquel un `TimeoutMiddleware` rend un **504**, attente derrière le sémaphore comprise.
+Trois autres valeurs de `core/config.py` complètent le tableau : `http_timeout: 15`, `http_max_retries: 3` (un fetch peut donc durer une soixantaine de secondes) et `request_timeout: 90`, au-delà duquel un `TimeoutMiddleware` rend un **504**, attente derrière le sémaphore comprise.
 
 ---
 

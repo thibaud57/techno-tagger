@@ -19,6 +19,7 @@ paths:
 - Compter sur la découverte automatique du backend dans un binaire gelé : elle échoue et seulement là
 - Compter sur `PYTHON_KEYRING_BACKEND` pour le sidecar : son environnement est hérité du process parent, hors contrôle du code Python
 - Stocker la clé dans le `store` Tauri ou un fichier de configuration (cf. [ADR-012](../../../docs/adrs/012-securite-cle-api-keyring.md))
+- Renvoyer la clé vers l'interface, même masquée : elle transite une seule fois (commande `set_api_key`), les Réglages n'affichent qu'un état (cf. [ADR-012](../../../docs/adrs/012-securite-cle-api-keyring.md))
 - Logguer la clé, même tronquée, ou la laisser passer dans un event Sentry (cf. [ADR-014](../../../docs/adrs/014-observabilite-sentry-et-rgpd.md))
 - Capturer `Exception` autour des appels keyring : `NoKeyringError` et `PasswordSetError` demandent des messages différents
 
