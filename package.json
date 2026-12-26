@@ -57,7 +57,7 @@
     "@angular/cli": "22.3.0",
     "@angular/compiler-cli": "22.3.2",
     "@eslint/js": "^10.0.1",
-    "@sentry/cli": "^3.8.2",
+    "@sentry/cli": "^4.9.0",
     "@tailwindcss/postcss": "4.3.5",
     "@tauri-apps/cli": "2.13.0",
     "@vitest/coverage-v8": "5.1.2",
