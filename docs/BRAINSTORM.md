@@ -27,7 +27,7 @@ L'application remplace une CLI Python utilisable uniquement par son auteur. Elle
 
 ## Problème Résolu
 
-Une bibliothèque de DJ accumule des fichiers téléchargés de partout, aux tags incohérents, absents ou faux. Les corriger à la main est irréaliste sur des milliers de titres, et les outils existants soit ne connaissent pas les sorties électroniques de niche, soit imposent leur propre écosystème.
+Une bibliothèque de DJ accumule des fichiers achetés ou récupérés au fil des années, aux tags incohérents, absents ou faux. Les corriger à la main est irréaliste sur des milliers de titres, et les outils existants soit ne connaissent pas les sorties électroniques de niche, soit imposent leur propre écosystème.
 
 **Pain Points** :
 

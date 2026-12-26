@@ -12,7 +12,7 @@ technologies: ["Python"]
 
 La résolution d'une entrée de playlist se fait **par nom de fichier, pas par chemin** : le chemin stocké est ignoré, seul le nom est cherché récursivement dans le dossier source. Sans cela le cas principal ne fonctionne pas, la base venant du téléphone Android et les fichiers étant sur le PC.
 
-Cette résolution est ambiguë par construction. Une bibliothèque de DJ accumule des fichiers téléchargés de partout : mêmes titres en plusieurs qualités, doublons purs, ou homonymie entre deux morceaux distincts.
+Cette résolution est ambiguë par construction. Une bibliothèque de DJ accumule des fichiers achetés ou récupérés au fil des années : mêmes titres en plusieurs qualités, doublons purs, ou homonymie entre deux morceaux distincts.
 
 La CLI prend **silencieusement le premier trouvé**, sans trace.
 
